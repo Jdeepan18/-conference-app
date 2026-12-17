@@ -1,0 +1,85 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+import { App } from './App';
+
+describe('PHOTONICS 2026 Conference Platform', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('renders the Testing Launcher and opens Attendee App', () => {
+    render(<App />);
+    expect(screen.getByText(/Testing Launcher/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
+    expect(screen.getByText(/PHOTONICS 2026/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Exit to Testing Launcher/i })).toBeInTheDocument();
+  });
+
+  it('supports No Active Event mode, personal schedule PDF v1 -> v2 upload, and hides Transport/Nearby', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Event: PHOTONICS 2026/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
+
+    // Profile is homepage; Transport and Nearby are hidden
+    expect(screen.getByText(/Pass ID/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Transport$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Nearby$/i })).not.toBeInTheDocument();
+
+    // Upload Schedule v1
+    fireEvent.click(screen.getByRole('button', { name: /Upload Conference Schedule PDF/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Apply Schedule \(v1\)/i }));
+
+    expect(screen.getByText(/Personal PDF Schedule · v1/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Transport$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Nearby$/i })).not.toBeInTheDocument();
+
+    // Upload Updated v2
+    fireEvent.click(screen.getByRole('button', { name: /v2/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Sample v2 \(with changes\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Apply Schedule \(v2\)/i }));
+
+    expect(screen.getByText(/Personal PDF Schedule · v2/i)).toBeInTheDocument();
+    expect(screen.getByText(/Quantum Photonics Panel/i)).toBeInTheDocument();
+  });
+
+  it('opens Volunteer Hub as homepage for volunteers and supports Audi 1 check-in', () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText(/Preview account/i), {
+      target: { value: 'rohan.verma@iith.ac.in' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
+
+    expect(screen.getByText(/Team Chat/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Audi 1$/i }));
+    expect(screen.getByText(/Checked in: I am in Audi 1/i)).toBeInTheDocument();
+  });
+
+  it('allows registering a conference on Explore and verifying it in Admin Console', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Explore conferences/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Register Conference/i }));
+
+    fireEvent.change(screen.getByPlaceholderText(/Conference name \*/i), {
+      target: { value: 'Quantum India 2027' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Convener full name \*/i), {
+      target: { value: 'Dr. Kavita Rao' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Submit for Admin Verification/i }));
+
+    expect(screen.getByText(/Quantum India 2027/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Needs review/i).length).toBeGreaterThanOrEqual(1);
+
+    // Exit to Launcher -> Admin Console -> Verify
+    fireEvent.click(screen.getByRole('button', { name: /Exit to Testing Launcher/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Open Admin Console/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Conferences & verification/i }));
+    const verifyBtns = screen.getAllByRole('button', { name: /Verify & Unlock Organiser Studio/i });
+    const initialCount = verifyBtns.length;
+    fireEvent.click(verifyBtns[0]);
+
+    expect(screen.queryAllByRole('button', { name: /Verify & Unlock Organiser Studio/i })).toHaveLength(initialCount - 1);
+  });
+});

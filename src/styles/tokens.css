@@ -1,0 +1,240 @@
+/* Generated from tokens.json — Academic Conference Platform Design System v1 (Phase 2) */
+
+:root {
+  /* Colour — Light Mode */
+  --color-bg-page: #F2F4F7;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-subtle: #E9EDF2;
+  --color-bg-elevated: #FFFFFF;
+  --color-bg-brand: #0B3A4B;
+  --color-bg-brand-subtle: #E6F4F7;
+
+  --color-action-primary: #0A6C86;
+  --color-action-primary-hover: #08576D;
+  --color-action-primary-active: #064658;
+  --color-action-primary-tint: #E6F4F7;
+
+  --color-text-primary: #0F1B26;
+  --color-text-secondary: #475667;
+  --color-text-tertiary: #5B6B7B;
+  --color-text-inverse: #FFFFFF;
+  --color-text-brand: #0B3A4B;
+
+  --color-border-default: #D8E0E8;
+  --color-border-strong: #B6C2CF;
+  --color-border-focus: #0A6C86;
+
+  --color-success: #15703A;
+  --color-success-tint: #E8F5EC;
+  --color-warning: #9A4A06;
+  --color-warning-tint: #FEF3E2;
+  --color-danger: #B42318;
+  --color-danger-tint: #FDECEC;
+  --color-info: #1D4ED8;
+  --color-info-tint: #E8F0FE;
+  --color-live: #B42318;
+  --color-live-tint: #FDECEC;
+
+  /* Session Category Tokens */
+  --color-cat-plenary: #3730A3;
+  --color-cat-plenary-tint: #E0E7FF;
+  --color-cat-invited: #0A6C86;
+  --color-cat-invited-tint: #E6F4F7;
+  --color-cat-oral: #1D4ED8;
+  --color-cat-oral-tint: #E8F0FE;
+  --color-cat-poster: #6D28D9;
+  --color-cat-poster-tint: #F3E8FF;
+  --color-cat-workshop: #9A4A06;
+  --color-cat-workshop-tint: #FEF3E2;
+  --color-cat-social: #15703A;
+  --color-cat-social-tint: #E8F5EC;
+
+  /* Backward-compatible semantic aliases */
+  --brand-50: var(--color-bg-brand-subtle);
+  --brand-100: #CCE9EF;
+  --brand-200: #A5F3FC;
+  --brand-500: var(--color-action-primary);
+  --brand-600: var(--color-action-primary);
+  --brand-700: var(--color-action-primary-hover);
+  --brand-900: var(--color-bg-brand);
+
+  --neutral-0: #FFFFFF;
+  --neutral-900: #0F1B26;
+
+  --green-50: var(--color-success-tint);
+  --green-600: var(--color-success);
+  --amber-50: var(--color-warning-tint);
+  --amber-600: var(--color-warning);
+  --red-50: var(--color-danger-tint);
+  --red-600: var(--color-danger);
+
+  --bg-page: var(--color-bg-page);
+  --bg-surface: var(--color-bg-surface);
+  --bg-subtle: var(--color-bg-subtle);
+  --bg-brand: var(--color-bg-brand);
+  --bg-brand-subtle: var(--color-bg-brand-subtle);
+
+  --text-primary: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  --text-tertiary: var(--color-text-tertiary);
+  --text-inverse: var(--color-text-inverse);
+  --text-brand: var(--color-text-brand);
+
+  --border-default: var(--color-border-default);
+  --border-strong: var(--color-border-strong);
+  --border-focus: var(--color-border-focus);
+
+  /* 4pt Spacing Grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-full: 999px;
+
+  /* Typography — System Fonts Only (Offline Safe) */
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Roboto', system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Roboto', system-ui, sans-serif;
+
+  --text-large-title: 2.125rem;
+  --text-title-1: 1.75rem;
+  --text-title-2: 1.375rem;
+  --text-title-3: 1.25rem;
+  --text-headline: 1.0625rem;
+  --text-body: 1.0625rem;
+  --text-callout: 1rem;
+  --text-subhead: 0.9375rem;
+  --text-footnote: 0.8125rem;
+  --text-caption: 0.75rem;
+
+  /* Elevation — 3 Levels Only */
+  --shadow-card: 0 1px 2px rgba(15, 27, 38, 0.05), 0 4px 12px rgba(15, 27, 38, 0.04);
+  --shadow-raised: 0 8px 24px rgba(11, 58, 75, 0.14);
+  --shadow-banner: var(--shadow-raised);
+  --shadow-modal: 0 20px 48px rgba(15, 27, 38, 0.24);
+
+  /* Motion — Standard Ease-Out */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-press: 100ms;
+  --dur-element: 180ms;
+  --dur-nav: 280ms;
+  --dur-sheet: 320ms;
+}
+
+[data-theme='dark'] {
+  --color-bg-page: #0B1219;
+  --color-bg-surface: #121C26;
+  --color-bg-subtle: #1B2836;
+  --color-bg-elevated: #182430;
+  --color-bg-brand: #0B3A4B;
+  --color-bg-brand-subtle: #103747;
+
+  --color-action-primary: #38B2CE;
+  --color-action-primary-hover: #56C3DC;
+  --color-action-primary-active: #249CB8;
+  --color-action-primary-tint: #113847;
+
+  --color-text-primary: #F1F5F9;
+  --color-text-secondary: #B6C2CF;
+  --color-text-tertiary: #8FA1B3;
+  --color-text-inverse: #0B1219;
+  --color-text-brand: #7DD3E8;
+
+  --color-border-default: #253545;
+  --color-border-strong: #3B4F63;
+  --color-border-focus: #38B2CE;
+
+  --color-success: #4ADE80;
+  --color-success-tint: #113221;
+  --color-warning: #FBBF24;
+  --color-warning-tint: #33240B;
+  --color-danger: #F87171;
+  --color-danger-tint: #3B1518;
+  --color-info: #60A5FA;
+  --color-info-tint: #16294A;
+  --color-live: #F87171;
+  --color-live-tint: #3B1518;
+
+  --color-cat-plenary: #A5B4FC;
+  --color-cat-plenary-tint: #1E224A;
+  --color-cat-invited: #38B2CE;
+  --color-cat-invited-tint: #113847;
+  --color-cat-oral: #60A5FA;
+  --color-cat-oral-tint: #16294A;
+  --color-cat-poster: #C4B5FD;
+  --color-cat-poster-tint: #2A1B4A;
+  --color-cat-workshop: #FBBF24;
+  --color-cat-workshop-tint: #33240B;
+  --color-cat-social: #4ADE80;
+  --color-cat-social-tint: #113221;
+
+  --brand-100: #16485B;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.2);
+  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-modal: 0 20px 48px rgba(0, 0, 0, 0.5);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-callout);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+p {
+  max-width: 70ch;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 120ms !important;
+    transition-duration: 120ms !important;
+  }
+}
