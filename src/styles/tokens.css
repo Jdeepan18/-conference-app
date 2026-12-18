@@ -1,6 +1,7 @@
 /* Generated from tokens.json — Academic Conference Platform Design System v1 (Phase 2) */
 
 :root {
+  color-scheme: light;
   /* Colour — Light Mode */
   --color-bg-page: #F2F4F7;
   --color-bg-surface: #FFFFFF;
@@ -133,6 +134,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --color-bg-page: #0B1219;
   --color-bg-surface: #121C26;
   --color-bg-subtle: #1B2836;

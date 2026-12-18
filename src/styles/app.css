@@ -11,6 +11,7 @@
 .app-shell input,
 .app-shell select,
 .app-shell textarea {
+  background: var(--color-bg-surface);
   color: var(--color-text-primary);
 }
 
