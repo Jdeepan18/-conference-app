@@ -179,7 +179,7 @@ export const App: React.FC = () => {
               </span>
               <div>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                  PHOTONICS 2026
+                  Conference
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Testing Launcher · Pick a surface to preview</div>
               </div>

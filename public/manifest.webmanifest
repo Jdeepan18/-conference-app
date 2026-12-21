@@ -1,7 +1,7 @@
 {
-  "name": "PHOTONICS 2026",
-  "short_name": "PHOTONICS",
-  "description": "Schedule, wallet pass, exhibition map and travel for PHOTONICS 2026.",
+  "name": "Conference",
+  "short_name": "Conference",
+  "description": "Schedule, wallet pass, exhibition map and travel for Conference.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
