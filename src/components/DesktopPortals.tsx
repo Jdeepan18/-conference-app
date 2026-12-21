@@ -943,7 +943,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                   <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>
-                    Posters, Speakers &amp; Registrations ({posters.length} posters · {attendees.length} registered)
+                    Poster Presentations ({posters.length} posters)
                   </h2>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button type="button" className="tactile-btn btn-primary" onClick={handleExportExcel}>
@@ -1077,24 +1077,6 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                     </div>
                   );
                 })()}
-
-                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 600, fontSize: 14 }}>Registered Attendees ({attendees.length})</span>
-                    <StatusPill tone="green">Excel / Sheet Sync Ready</StatusPill>
-                  </div>
-                  {attendees.map((a) => (
-                    <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, padding: '6px 0', borderBottom: '1px solid var(--border-default)' }}>
-                      <div>
-                        <strong>{a.name}</strong> ({a.passId}) · {a.email} · {a.college}
-                      </div>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <StatusPill tone={a.checkedIn ? 'green' : 'amber'}>{a.checkedIn ? 'Present' : 'Pending'}</StatusPill>
-                        <StatusPill tone={a.idCardIssued ? 'blue' : 'neutral'}>{a.idCardIssued ? 'ID Issued' : 'ID Pending'}</StatusPill>
-                      </div>
-                    </div>
-                  ))}
-                </div>
               </>
             )}
 

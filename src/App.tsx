@@ -76,9 +76,9 @@ export const App: React.FC = () => {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [activeUserEmail, setActiveUserEmail] = useState<string>(MY_PROFILE.email);
-  const [attendees, setAttendees] = usePersistentState<AttendeeRecord[]>('ph26_attendees_v2', INITIAL_ATTENDEES);
+  const [attendees, setAttendees] = usePersistentState<AttendeeRecord[]>('ph26_attendees_v3', INITIAL_ATTENDEES);
   const [sessions, setSessions] = usePersistentState<ConferenceSession[]>('ph26_sessions_v2', DAY_1_SESSIONS);
-  const [posters, setPosters] = usePersistentState<PosterItem[]>('ph26_posters_v2', INITIAL_POSTERS);
+  const [posters, setPosters] = usePersistentState<PosterItem[]>('ph26_posters_v3', INITIAL_POSTERS);
   const [transportRoutes, setTransportRoutes] = usePersistentState<TransportRoute[]>(
     'ph26_transport_v2',
     TRANSPORT_ROUTES
@@ -92,10 +92,10 @@ export const App: React.FC = () => {
     'ph26_vol_checkins_v1',
     INITIAL_VOLUNTEER_CHECKINS
   );
-  const [roleInvites, setRoleInvites] = usePersistentState<RoleInvite[]>('ph26_invites_v3', INITIAL_ROLE_INVITES);
+  const [roleInvites, setRoleInvites] = usePersistentState<RoleInvite[]>('ph26_invites_v4', INITIAL_ROLE_INVITES);
   const [exhibitionMap, setExhibitionMap] = usePersistentState<string | null>('ph26_expo_map_v1', null);
   const [idCardAccess, setIdCardAccess] = usePersistentState<IdCardAccess>('ph26_idcard_access_v1', 'everyone');
-  const [stays, setStays] = usePersistentState<StayAssignment[]>('ph26_stays_v2', INITIAL_STAYS);
+  const [stays, setStays] = usePersistentState<StayAssignment[]>('ph26_stays_v3', INITIAL_STAYS);
   const [discordMessages, setDiscordMessages] = usePersistentState<DiscordMessage[]>(
     'ph26_discord_v3',
     INITIAL_DISCORD_MESSAGES
