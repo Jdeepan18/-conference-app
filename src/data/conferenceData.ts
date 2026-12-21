@@ -72,6 +72,18 @@ export interface VolunteerCheckIn {
   updatedAt: string;
 }
 
+/** What an organiser lets a volunteer do. Set per person in Organiser Studio, Team & Access. */
+export interface VolunteerPermissions {
+  programme: boolean; // edit the calendar
+  idCards: boolean; // ID card desk and check-in scanning
+  stays: boolean; // accommodation records
+  transport?: boolean; // edit transport routes
+  nearby?: boolean; // edit nearby & refreshments
+}
+
+/** ID card desk: only the people ticked, or every volunteer. */
+export type IdCardAccess = 'selected' | 'everyone';
+
 export interface RoleInvite {
   id: string;
   email: string;
@@ -79,7 +91,24 @@ export interface RoleInvite {
   boothOrChannel: string;
   status: 'Invited' | 'Accepted';
   inviteLink: string;
+  name?: string;
+  /** Exhibitors: allotted booth number, and its position on the exhibition map (percent of image). */
+  boothNumber?: string;
+  boothPos?: { x: number; y: number };
+  permissions?: VolunteerPermissions;
 }
+
+/** Effective access for a volunteer. Invites saved before permissions existed keep desk access. */
+export const volunteerAccess = (invite: RoleInvite | undefined, idCardAccess: IdCardAccess): VolunteerPermissions => {
+  const p = invite?.permissions ?? { programme: false, idCards: true, stays: true };
+  return {
+    programme: p.programme,
+    idCards: idCardAccess === 'everyone' || p.idCards,
+    stays: p.stays,
+    transport: Boolean(p.transport),
+    nearby: Boolean(p.nearby),
+  };
+};
 
 export interface StayAssignment {
   id: string;
@@ -92,6 +121,7 @@ export interface StayAssignment {
   nights: number;
   status: 'Checked in' | 'Ending soon' | 'Assigned' | 'Unmapped';
   contactPhone?: string;
+  checkedOut?: boolean;
   extensionRequested?: {
     extraNights: number;
     requestedBy: string;
@@ -168,6 +198,9 @@ export const CONFERENCE_META = {
   city: 'Kandi, Sangareddy, Hyderabad',
 };
 
+/** Last day of the conference, used to tell a normal stay from an extended one. */
+export const CONFERENCE_END_DATE = '13 Dec 2026';
+
 export const DAY_LABELS: Record<0 | 1 | 2 | 3 | 4, string> = {
   0: 'Day 0 · Wed, 9 Dec (Pre-conf)',
   1: 'Day 1 · Thu, 10 Dec',
@@ -175,6 +208,10 @@ export const DAY_LABELS: Record<0 | 1 | 2 | 3 | 4, string> = {
   3: 'Day 3 · Sat, 12 Dec',
   4: 'Day 4 · Sun, 13 Dec',
 };
+
+/** Where a guest is in their stay: not arrived yet, in the room, or left. */
+export const stayPhase = (st: StayAssignment): 'Not arrived' | 'Checked in' | 'Checked out' =>
+  st.checkedOut ? 'Checked out' : st.status === 'Checked in' || st.status === 'Ending soon' ? 'Checked in' : 'Not arrived';
 
 export const STAY_PAYMENT_CONTACT = {
   name: 'Prof. Aneesh Sobhanan (Accommodation & Finance)',
@@ -791,11 +828,43 @@ export const INITIAL_VOLUNTEER_CHECKINS: VolunteerCheckIn[] = [
 export const INITIAL_ROLE_INVITES: RoleInvite[] = [
   {
     id: 'inv-1',
+    name: 'Rohan Verma',
     email: 'rohan.verma@iith.ac.in',
     role: 'volunteer',
     boothOrChannel: 'Volunteer Group',
     status: 'Accepted',
     inviteLink: '?invite=volunteer&email=rohan.verma@iith.ac.in',
+    permissions: { programme: false, idCards: true, stays: true },
+  },
+  {
+    id: 'inv-3',
+    name: 'Ananya Das',
+    email: 'ananya.das@iith.ac.in',
+    role: 'volunteer',
+    boothOrChannel: 'Poster Hall',
+    status: 'Accepted',
+    inviteLink: '?invite=volunteer&email=ananya.das@iith.ac.in',
+    permissions: { programme: true, idCards: true, stays: false },
+  },
+  {
+    id: 'inv-4',
+    name: 'Meera Nair',
+    email: 'meera.nair@iith.ac.in',
+    role: 'volunteer',
+    boothOrChannel: 'Guest House Lobby',
+    status: 'Accepted',
+    inviteLink: '?invite=volunteer&email=meera.nair@iith.ac.in',
+    permissions: { programme: false, idCards: false, stays: true },
+  },
+  {
+    id: 'inv-5',
+    name: 'Vikram Menon',
+    email: 'vikram.menon@iith.ac.in',
+    role: 'volunteer',
+    boothOrChannel: 'Transport Desk',
+    status: 'Accepted',
+    inviteLink: '?invite=volunteer&email=vikram.menon@iith.ac.in',
+    permissions: { programme: false, idCards: false, stays: false },
   },
   {
     id: 'inv-2',
@@ -804,6 +873,9 @@ export const INITIAL_ROLE_INVITES: RoleInvite[] = [
     boothOrChannel: 'Booth E-14 (Exhibition Area)',
     status: 'Accepted',
     inviteLink: '?invite=exhibitor&email=optolab.exhibitor@gmail.com',
+    name: 'OptoLab',
+    boothNumber: 'E-14',
+    boothPos: { x: 62, y: 38 },
   },
 ];
 

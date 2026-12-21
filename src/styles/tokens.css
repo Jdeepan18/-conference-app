@@ -3,9 +3,9 @@
 :root {
   color-scheme: light;
   /* Colour — Light Mode */
-  --color-bg-page: #F2F4F7;
+  --color-bg-page: #F5F5F7;
   --color-bg-surface: #FFFFFF;
-  --color-bg-subtle: #E9EDF2;
+  --color-bg-subtle: #EEEEF1;
   --color-bg-elevated: #FFFFFF;
   --color-bg-brand: #0B3A4B;
   --color-bg-brand-subtle: #E6F4F7;
@@ -15,14 +15,14 @@
   --color-action-primary-active: #064658;
   --color-action-primary-tint: #E6F4F7;
 
-  --color-text-primary: #0F1B26;
-  --color-text-secondary: #475667;
-  --color-text-tertiary: #5B6B7B;
+  --color-text-primary: #1D1D1F;
+  --color-text-secondary: #55555B;
+  --color-text-tertiary: #6E6E73;
   --color-text-inverse: #FFFFFF;
   --color-text-brand: #0B3A4B;
 
-  --color-border-default: #D8E0E8;
-  --color-border-strong: #B6C2CF;
+  --color-border-default: #E3E3E8;
+  --color-border-strong: #C9C9D0;
   --color-border-focus: #0A6C86;
 
   --color-success: #15703A;
@@ -100,45 +100,46 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --radius-xl: 16px;
-  --radius-2xl: 24px;
+  --radius-xl: 20px;
+  --radius-card: 18px;
+  --radius-2xl: 28px;
   --radius-full: 999px;
 
   /* Typography — System Fonts Only (Offline Safe) */
-  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Roboto', system-ui, sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Roboto', system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', 'Roboto', system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', 'Roboto', system-ui, sans-serif;
 
   --text-large-title: 2.125rem;
   --text-title-1: 1.75rem;
   --text-title-2: 1.375rem;
   --text-title-3: 1.25rem;
   --text-headline: 1.0625rem;
-  --text-body: 1.0625rem;
+  --text-body: 1rem;
   --text-callout: 1rem;
   --text-subhead: 0.9375rem;
   --text-footnote: 0.8125rem;
   --text-caption: 0.75rem;
 
   /* Elevation — 3 Levels Only */
-  --shadow-card: 0 1px 2px rgba(15, 27, 38, 0.05), 0 4px 12px rgba(15, 27, 38, 0.04);
-  --shadow-raised: 0 8px 24px rgba(11, 58, 75, 0.14);
+  --shadow-card: 0 0 0 0.5px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-raised: 0 6px 20px rgba(0, 0, 0, 0.10);
   --shadow-banner: var(--shadow-raised);
-  --shadow-modal: 0 20px 48px rgba(15, 27, 38, 0.24);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.18);
 
   /* Motion — Standard Ease-Out */
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur-press: 100ms;
-  --dur-element: 180ms;
-  --dur-nav: 280ms;
-  --dur-sheet: 320ms;
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 120ms;
+  --dur-element: 200ms;
+  --dur-nav: 320ms;
+  --dur-sheet: 380ms;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --color-bg-page: #0B1219;
-  --color-bg-surface: #121C26;
-  --color-bg-subtle: #1B2836;
-  --color-bg-elevated: #182430;
+  --color-bg-page: #000000;
+  --color-bg-surface: #1C1C1E;
+  --color-bg-subtle: #2C2C2E;
+  --color-bg-elevated: #232326;
   --color-bg-brand: #0B3A4B;
   --color-bg-brand-subtle: #103747;
 
@@ -147,14 +148,14 @@
   --color-action-primary-active: #249CB8;
   --color-action-primary-tint: #113847;
 
-  --color-text-primary: #F1F5F9;
-  --color-text-secondary: #B6C2CF;
-  --color-text-tertiary: #8FA1B3;
+  --color-text-primary: #F5F5F7;
+  --color-text-secondary: #AEAEB4;
+  --color-text-tertiary: #8E8E93;
   --color-text-inverse: #0B1219;
   --color-text-brand: #7DD3E8;
 
-  --color-border-default: #253545;
-  --color-border-strong: #3B4F63;
+  --color-border-default: #2F2F33;
+  --color-border-strong: #48484D;
   --color-border-focus: #38B2CE;
 
   --color-success: #4ADE80;
@@ -195,6 +196,8 @@
 
 html {
   font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
 }
 
 html,

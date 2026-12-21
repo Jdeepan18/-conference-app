@@ -1,0 +1,11 @@
+{
+  "name": "PHOTONICS 2026",
+  "short_name": "PHOTONICS",
+  "description": "Schedule, wallet pass, exhibition map and travel for PHOTONICS 2026.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#0B3A4B",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

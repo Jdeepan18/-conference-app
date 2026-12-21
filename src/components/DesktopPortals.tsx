@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BedDouble,
   BookOpen,
@@ -8,10 +8,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  ExternalLink,
   FileUp,
   Mail,
   MapPin,
+  Menu,
   Monitor,
   Plus,
   Send,
@@ -20,6 +20,9 @@ import {
   Smartphone,
   Sparkles,
   Users,
+  X,
+  Camera,
+  Bus,
 } from 'lucide-react';
 import {
   AttendeeRecord,
@@ -29,15 +32,33 @@ import {
   PlatformConference,
   PosterItem,
   RoleInvite,
-  STAY_PAYMENT_CONTACT,
+  type IdCardAccess,
+  volunteerAccess,
+  type VolunteerPermissions,
+  stayPhase,
   StayAssignment,
   TransportRoute,
   VolunteerCheckIn,
   VolunteerShift,
 } from '../data/conferenceData';
 import { Avatar, StatusPill } from './Primitives';
+import { matchAttendee } from '../utils/matchAttendee';
+import { csvCell } from '../utils/safe';
+import { ExhibitionManager } from './ExhibitionManager';
+import { TransportEditor } from './TransportEditor';
+import { NearbyEditor } from './NearbyEditor';
+import { mergeStays, rowsToStays } from '../utils/stayImport';
+import { readTableFile } from '../utils/exhibitorImport';
+import { QrScanner } from './LazyQrScanner';
 
 export type PortalKind = 'organiser' | 'admin';
+
+import {
+  CALENDAR_HOURS as HOURS,
+  CALENDAR_HOUR_HEIGHT as HOUR_HEIGHT,
+  addMinutes,
+  layoutDayTimeline,
+} from '../utils/calendarLayout';
 
 export interface DesktopPortalsProps {
   portal: PortalKind;
@@ -57,6 +78,10 @@ export interface DesktopPortalsProps {
   volunteerCheckIns: VolunteerCheckIn[];
   roleInvites: RoleInvite[];
   setRoleInvites: React.Dispatch<React.SetStateAction<RoleInvite[]>>;
+  idCardAccess: IdCardAccess;
+  setIdCardAccess: (v: IdCardAccess) => void;
+  exhibitionMap: string | null;
+  setExhibitionMap: (v: string | null) => void;
   onPreviewInvite?: (invite: RoleInvite) => void;
   stays: StayAssignment[];
   setStays: React.Dispatch<React.SetStateAction<StayAssignment[]>>;
@@ -66,61 +91,8 @@ export interface DesktopPortalsProps {
   setPlatformConferences: React.Dispatch<React.SetStateAction<PlatformConference[]>>;
 }
 
-const HOURS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
-const HOUR_HEIGHT = 96;
-const DAY_START_MINS = 8 * 60;
-
-const toMinutes = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return (Number.isNaN(h) ? 9 : h) * 60 + (Number.isNaN(m) ? 0 : m);
-};
-
-interface PositionedSession {
-  session: ConferenceSession;
-  top: number;
-  height: number;
-  col: number;
-  totalCols: number;
-}
-
-const layoutDayTimeline = (daySessions: ConferenceSession[]): PositionedSession[] => {
-  const sorted = [...daySessions].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
-  const colEnds: number[] = [];
-  const items: { session: ConferenceSession; startM: number; endM: number; col: number }[] = [];
-
-  for (const s of sorted) {
-    const startM = Math.max(DAY_START_MINS, toMinutes(s.start));
-    const endM = Math.max(startM + 30, toMinutes(s.end));
-    let col = colEnds.findIndex((end) => end <= startM);
-    if (col === -1) {
-      col = colEnds.length;
-      colEnds.push(endM);
-    } else {
-      colEnds[col] = endM;
-    }
-    items.push({ session: s, startM, endM, col });
-  }
-
-  return items.map((it) => {
-    const overlapping = items.filter((other) => other.startM < it.endM && other.endM > it.startM);
-    const maxCol = Math.max(...overlapping.map((o) => o.col), 0) + 1;
-    const top = ((it.startM - DAY_START_MINS) / 60) * HOUR_HEIGHT + 2;
-    const height = Math.max(40, ((it.endM - it.startM) / 60) * HOUR_HEIGHT - 4);
-    return {
-      session: it.session,
-      top,
-      height,
-      col: it.col,
-      totalCols: maxCol,
-    };
-  });
-};
-
-const addMinutes = (hhmm: string, mins: number) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  const total = h * 60 + m + mins;
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-};
+type OrgTabId = 'programme' | 'posters' | 'idcards' | 'invites' | 'exhibition' | 'stays' | 'catalogue';
+const ORG_TAB_IDS: OrgTabId[] = ['programme', 'posters', 'idcards', 'invites', 'exhibition', 'stays', 'catalogue'];
 
 export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
   portal,
@@ -140,6 +112,10 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
   volunteerCheckIns,
   roleInvites,
   setRoleInvites,
+  idCardAccess,
+  setIdCardAccess,
+  exhibitionMap,
+  setExhibitionMap,
   onPreviewInvite,
   stays,
   setStays,
@@ -148,8 +124,25 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
   platformConferences,
   setPlatformConferences,
 }) => {
-  const [orgTab, setOrgTab] = useState<'programme' | 'posters' | 'idcards' | 'invites' | 'stays' | 'catalogue'>('programme');
+  const [orgTab, setOrgTab] = useState<OrgTabId>(() => {
+    try {
+      const saved = sessionStorage.getItem('ph26_orgtab') as OrgTabId | null;
+      return saved && ORG_TAB_IDS.includes(saved) ? saved : 'programme';
+    } catch {
+      return 'programme';
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('ph26_orgtab', orgTab);
+    } catch {
+      // storage unavailable: the tab just won't be remembered
+    }
+  }, [orgTab]);
   const [orgViewMode, setOrgViewMode] = useState<'desktop' | 'app'>(initialViewMode);
+  const [orgMenuOpen, setOrgMenuOpen] = useState(false);
+  const [stayFilter, setStayFilter] = useState<'All' | 'Not arrived' | 'Checked in' | 'Checked out'>('All');
+  const [stayMsg, setStayMsg] = useState<string | null>(null);
   const [idCardFilter, setIdCardFilter] = useState<'All' | 'Collected' | 'Pending'>('All');
   const [orgView, setOrgView] = useState<'Calendar' | 'List'>('Calendar');
   const [orgCalDay, setOrgCalDay] = useState<0 | 1 | 2 | 3 | 4>(1);
@@ -176,11 +169,12 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
     'Board 31 | 11:30–12:15 | Plasmonic Biosensors for Point-of-Care | Priya Nair | priya.nair@gmail.com | +91 98412 33401 | NIT Calicut\nBoard 32 | 11:30–12:15 | Adaptive Optics in Retinal Imaging | Rahul Menon | rahul.menon@iitm.ac.in | +91 97890 11234 | IIT Madras'
   );
   const [importMsg, setImportMsg] = useState<string | null>(null);
+  const [idScanOpen, setIdScanOpen] = useState(false);
+  const [idScanMsg, setIdScanMsg] = useState<string | null>(null);
 
   // Invite & Shift state
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState<'volunteer' | 'exhibitor'>('volunteer');
-  const [inviteTarget, setInviteTarget] = useState('');
+  const [inviteName, setInviteName] = useState('');
   const [draftShift, setDraftShift] = useState({ volunteer: '', time: '15:00–16:30', role: '', location: 'Convention Center Foyer' });
   const [showAssignedTeam, setShowAssignedTeam] = useState(false);
   const [groupChannel, setGroupChannel] = useState<DiscordMessage['channel']>('general-ops');
@@ -199,16 +193,6 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
   });
 
   // Nearby & Map Pin Drop state
-  const [draftNearby, setDraftNearby] = useState({ title: '', subtitle: '', badge: 'Open', mapsUrl: '' });
-  const [droppedPin, setDroppedPin] = useState<{ x: number; y: number; lat: number; lng: number } | null>(null);
-  const [draftRoute, setDraftRoute] = useState({
-    title: '',
-    stop1: '',
-    stop1Loc: '',
-    stop2: '',
-    stop2Loc: '',
-    destination: 'IIT Hyderabad, Kandi',
-  });
 
   // Admin state
   const [admTab, setAdmTab] = useState<'overview' | 'conferences'>('overview');
@@ -409,19 +393,42 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
     e.preventDefault();
     const email = inviteEmail.trim().toLowerCase();
     if (!email) return;
-    const link = `?invite=${inviteRole}&email=${encodeURIComponent(email)}`;
+    if (roleInvites.some((i) => i.email.toLowerCase() === email && i.role === 'volunteer')) {
+      setInviteEmail('');
+      return;
+    }
     setRoleInvites((prev) => [
       {
         id: `inv-${Date.now()}`,
+        name: inviteName.trim() || undefined,
         email,
-        role: inviteRole,
-        boothOrChannel: inviteTarget.trim() || (inviteRole === 'volunteer' ? 'Volunteer Group' : 'Booth E-15'),
+        role: 'volunteer',
+        boothOrChannel: 'Volunteer',
         status: 'Invited',
-        inviteLink: link,
+        inviteLink: `?invite=volunteer&email=${encodeURIComponent(email)}`,
+        permissions: { programme: false, idCards: false, stays: false },
       },
       ...prev,
     ]);
+    setInviteName('');
     setInviteEmail('');
+  };
+
+  /** Hotels and guest houses ask for a rooming list: who, which room, which nights, payment. */
+  const exportRoomingList = () => {
+    const esc = csvCell;
+    const header = ['Guest', 'Email', 'Phone', 'Venue', 'Room', 'Check-in', 'Check-out', 'Nights', 'Status', 'Extension'];
+    const rows = stays.map((st) => [
+      st.attendeeName, st.attendeeEmail, st.contactPhone, st.venue, st.room, st.checkIn, st.checkOut, st.nights, st.status,
+      st.extensionRequested ? `+${st.extensionRequested.extraNights} night (${st.extensionRequested.status})` : '',
+    ]);
+    const csv = [header, ...rows].map((r) => r.map(esc).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'rooming-list.csv';
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleAddStay = (e: React.FormEvent) => {
@@ -445,60 +452,13 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
     setDraftStay({ ...draftStay, attendeeName: '', attendeeEmail: '', room: '' });
   };
 
-  const handleAddNearby = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!draftNearby.title.trim()) return;
-    const pinUrl = droppedPin ? `https://maps.google.com/?q=${droppedPin.lat},${droppedPin.lng}` : undefined;
-    setNearbySpots((prev) => [
-      ...prev,
-      {
-        id: `nb-${Date.now()}`,
-        title: draftNearby.title.trim(),
-        subtitle: draftNearby.subtitle.trim() || 'Added by Organiser · IITH Campus area',
-        badge: draftNearby.badge.trim() || 'Open',
-        tone: 'teal',
-        accent: '#0b3a4b',
-        mapsUrl: draftNearby.mapsUrl.trim() || pinUrl || 'https://www.google.com/maps/search/IIT+Hyderabad+Kandi',
-        coordinates: droppedPin ? { lat: droppedPin.lat, lng: droppedPin.lng } : undefined,
-      },
-    ]);
-    setDraftNearby({ title: '', subtitle: '', badge: 'Open', mapsUrl: '' });
-    setDroppedPin(null);
-  };
-
-  const handleAddTransportRoute = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!draftRoute.title.trim() || !draftRoute.stop1.trim()) return;
-    const steps: string[] = [
-      `Stop 1: ${draftRoute.stop1.trim()}${draftRoute.stop1Loc.trim() ? ` (${draftRoute.stop1Loc.trim()})` : ''}`,
-    ];
-    if (draftRoute.stop2.trim()) {
-      steps.push(`Stop 2: ${draftRoute.stop2.trim()}${draftRoute.stop2Loc.trim() ? ` (${draftRoute.stop2Loc.trim()})` : ''}`);
-    }
-    steps.push(`Arrive at ${draftRoute.destination.trim() || 'IIT Hyderabad, Kandi'}`);
-    setTransportRoutes((prev) => [
-      ...prev,
-      {
-        id: `tr-${Date.now()}`,
-        title: draftRoute.title.trim(),
-        subtitle: `${draftRoute.stop1.trim()} → ${draftRoute.stop2.trim() ? `${draftRoute.stop2.trim()} → ` : ''}${draftRoute.destination.trim()}`,
-        badge: 'Multi-stop',
-        tone: 'blue',
-        accent: '#1a73e8',
-        steps,
-        mapsUrl: 'https://www.google.com/maps/search/IIT+Hyderabad+Kandi',
-      },
-    ]);
-    setDraftRoute({ title: '', stop1: '', stop1Loc: '', stop2: '', stop2Loc: '', destination: 'IIT Hyderabad, Kandi' });
-  };
-
   const handleExportExcel = () => {
     const rows = [
       ['Type', 'ID / Board', 'Name / Title', 'Presenter / Email', 'Phone / College', 'Track / Tier', 'Status'],
       ...posters.map((p) => ['Poster', p.board, p.title, `${p.presenter} (${p.email})`, `${p.phone} · ${p.college}`, `${p.track} · ${p.time}`, 'Scheduled']),
       ...attendees.map((a) => ['Attendee', a.passId, a.name, a.email, a.college, a.tier, `${a.checkedIn ? 'Present' : 'Not checked in'} / ${a.idCardIssued ? 'ID Issued' : 'ID Pending'}`]),
     ];
-    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -548,7 +508,9 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
       { id: 'posters', label: 'Posters', icon: BookOpen },
       { id: 'idcards', label: 'ID Cards', icon: ShieldCheck },
       { id: 'invites', label: 'Team', icon: Users },
+      { id: 'exhibition', label: 'Exhibition', icon: MapPin },
       { id: 'stays', label: 'Stays', icon: BedDouble },
+      { id: 'catalogue', label: 'Travel', icon: Bus },
     ] as const;
 
     const orgBody = (
@@ -614,7 +576,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                         <ChevronLeft size={16} />
                       </button>
                       <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                        {['Tue 8 Dec (Day 0)', 'Wed 9 Dec (Day 1)', 'Thu 10 Dec (Day 2)', 'Fri 11 Dec (Day 3)', 'Sat 12 Dec (Day 4)'][orgCalDay]}
+                        {['Wed 9 Dec (Day 0)', 'Thu 10 Dec (Day 1)', 'Fri 11 Dec (Day 2)', 'Sat 12 Dec (Day 3)', 'Sun 13 Dec (Day 4)'][orgCalDay]}
                       </span>
                       <button
                         type="button"
@@ -783,10 +745,17 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                     const totalHeight = HOURS.length * HOUR_HEIGHT;
                     const day1Positioned = layoutDayTimeline(sessions.filter((s) => s.day === 1));
                     const day2Positioned = layoutDayTimeline(sessions.filter((s) => s.day === 2));
+                    // Parallel sessions get a readable width each; the calendar scrolls sideways when there are many.
+                    const laneW = 210;
+                    const w1 = Math.max(320, Math.max(1, ...day1Positioned.map((p) => p.totalCols)) * laneW);
+                    const w2 = Math.max(320, Math.max(1, ...day2Positioned.map((p) => p.totalCols)) * laneW);
+                    const cols = `72px minmax(${w1}px, 1fr) minmax(${w2}px, 1fr)`;
                     return (
                       <div className="surface-card" style={{ padding: 0, overflow: 'hidden' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '72px 1fr 1fr', borderBottom: '1px solid var(--border-default)', padding: '12px 0', textAlign: 'center' }}>
-                          <div style={{ fontSize: 12, color: 'var(--text-secondary)', alignSelf: 'end' }}>IST · Drag / +</div>
+                        <div className="cal-scroll" style={{ overflowX: 'auto' }}>
+                        <div style={{ minWidth: 72 + w1 + w2 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: cols, borderBottom: '1px solid var(--border-default)', padding: '12px 0', textAlign: 'center' }}>
+                          <div style={{ fontSize: 11, lineHeight: 1.35, color: 'var(--text-secondary)', alignSelf: 'center', justifySelf: 'center', textAlign: 'center', position: 'sticky', left: 0, background: 'var(--color-bg-surface)', zIndex: 3, padding: '4px 0' }}>IST<br />Drag · +</div>
                           <div>
                             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-action-primary)' }}>DAY 1 · THU</div>
                             <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--color-action-primary)', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, marginTop: 4 }}>10</div>
@@ -797,9 +766,9 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                           </div>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '72px 1fr 1fr' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: cols }}>
                           {/* Left Hour Axis */}
-                          <div>
+                          <div style={{ position: 'sticky', left: 0, zIndex: 3, background: 'var(--color-bg-surface)' }}>
                             {HOURS.map((hr) => (
                               <button
                                 key={hr}
@@ -939,6 +908,8 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                             </div>
                           ))}
                         </div>
+                        </div>
+                        </div>
                       </div>
                     );
                   })()
@@ -1006,6 +977,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                   </div>
                   <textarea
                     rows={3}
+                    aria-label="Paste schedule text"
                     value={smartText}
                     onChange={(e) => setSmartText(e.target.value)}
                     style={{ padding: 10, borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 12, fontFamily: 'monospace', background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
@@ -1128,64 +1100,98 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
 
             {orgTab === 'invites' && (
               <>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>
-                  Invite-Gated Volunteer &amp; Exhibitor Access
-                </h2>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>Volunteer team</h2>
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
-                  Attendees only see the Volunteer or Exhibitor tab after you send them an invite link for their email ID.
+                  Add a volunteer by email. They sign in with that email, then you choose what they can do. Exhibitors are added in the Exhibition tab.
                 </p>
 
-                <form className="surface-card" onSubmit={handleSendInvite} style={{ display: 'grid', gridTemplateColumns: '1fr 150px 180px auto', gap: 10, alignItems: 'center' }}>
-                  <input
-                    type="email"
-                    required
-                    placeholder="Person's email ID *"
-                    value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                    style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                  />
-                  <select
-                    value={inviteRole}
-                    onChange={(e) => setInviteRole(e.target.value as 'volunteer' | 'exhibitor')}
-                    style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                  >
-                    <option value="volunteer">Volunteer</option>
-                    <option value="exhibitor">Exhibitor</option>
-                  </select>
-                  <input
-                    type="text"
-                    placeholder="Group / Booth (optional)"
-                    value={inviteTarget}
-                    onChange={(e) => setInviteTarget(e.target.value)}
-                    style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                  />
-                  <button type="submit" className="tactile-btn btn-primary"><Send size={14} /> Send Invite Link</button>
+                <form className="surface-card" onSubmit={handleSendInvite} style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr auto', gap: 10, alignItems: 'center' }}>
+                  <input className="ds-input" type="text" placeholder="Name (optional)" aria-label="Name" value={inviteName} onChange={(e) => setInviteName(e.target.value)} style={{ minHeight: 42, padding: '0 12px', fontSize: 13 }} />
+                  <input className="ds-input" type="email" required placeholder="Email ID *" aria-label="Email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} style={{ minHeight: 42, padding: '0 12px', fontSize: 13 }} />
+                  <button type="submit" className="tactile-btn btn-primary" style={{ borderRadius: 999 }}><Plus size={14} /> Add volunteer</button>
                 </form>
 
-
-                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div style={{ fontWeight: 600 }}>Sent Invites ({roleInvites.length})</div>
-                  {roleInvites.map((inv) => (
-                    <div key={inv.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingBottom: 8, borderBottom: '1px solid var(--border-default)' }}>
-                      <div>
-                        <div style={{ fontWeight: 600, fontSize: 13 }}>{inv.email} · {inv.role.toUpperCase()} ({inv.boothOrChannel})</div>
-                        <div style={{ fontSize: 12, color: 'var(--color-action-primary)' }}>Invite Link: {inv.inviteLink}</div>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <StatusPill tone={inv.status === 'Accepted' ? 'green' : 'blue'}>{inv.status}</StatusPill>
-                        {onPreviewInvite && (
-                          <button
-                            type="button"
-                            className="tactile-btn btn-outline"
-                            style={{ padding: '4px 10px', fontSize: 12 }}
-                            onClick={() => onPreviewInvite(inv)}
-                          >
-                            Open as {inv.role}
-                          </button>
-                        )}
+                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 15 }}>Volunteer team &amp; access ({roleInvites.filter((i) => i.role === 'volunteer').length})</div>
+                      <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>
+                        Choose what each volunteer can do. They only see the tools you turn on.
                       </div>
                     </div>
-                  ))}
+                    <div className="ios-segmented" role="group" aria-label="ID card desk access" style={{ gridTemplateColumns: '1fr 1fr', width: 260 }}>
+                      {([['everyone', 'ID cards: everyone'], ['selected', 'ID cards: selected']] as const).map(([val, label]) => (
+                        <button
+                          key={val}
+                          type="button"
+                          className={`ios-seg-btn ${idCardAccess === val ? 'is-active' : ''}`}
+                          aria-pressed={idCardAccess === val}
+                          onClick={() => setIdCardAccess(val)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {roleInvites.filter((inv) => inv.role === 'volunteer').map((inv) => {
+                    const eff = volunteerAccess(inv, idCardAccess);
+                    const setPerm = (key: keyof VolunteerPermissions, value: boolean) =>
+                      setRoleInvites((prev) =>
+                        prev.map((x) =>
+                          x.id === inv.id
+                            ? { ...x, permissions: { ...(x.permissions ?? { programme: false, idCards: true, stays: true }), [key]: value } }
+                            : x
+                        )
+                      );
+                    return (
+                      <div key={inv.id} style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 12, borderBottom: '0.5px solid var(--color-border-default)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 600, fontSize: 14 }}>{inv.name ?? inv.email}</div>
+                            <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                              {inv.name ? inv.email : ''}
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <StatusPill tone={inv.status === 'Accepted' ? 'green' : 'blue'}>{inv.status}</StatusPill>
+                            {onPreviewInvite && (
+                              <button type="button" className="tactile-btn btn-outline" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => onPreviewInvite(inv)}>
+                                Open as volunteer
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div className="perm-row">
+                          {([
+                            ['programme', 'Edit calendar', eff.programme, false],
+                            ['idCards', 'ID cards & check-in', eff.idCards, idCardAccess === 'everyone'],
+                            ['stays', 'Accommodation', eff.stays, false],
+                            ['transport', 'Transport', Boolean(eff.transport), false],
+                            ['nearby', 'Nearby & refreshments', Boolean(eff.nearby), false],
+                          ] as const).map(([key, label, on, locked]) => (
+                            <label key={key} className={`perm-switch ${locked ? 'is-locked' : ''}`}>
+                              <input type="checkbox" role="switch" checked={on} disabled={locked} onChange={(e) => setPerm(key, e.target.checked)} />
+                              <span className="perm-track" aria-hidden="true" />
+                              <span>{label}{locked ? ' (everyone)' : ''}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="surface-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 15 }}>Exhibitors ({roleInvites.filter((i) => i.role === 'exhibitor').length})</div>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>
+                      Exhibitors have no team tools. Upload them, allot booths and place them on the map in the Exhibition tab.
+                    </div>
+                  </div>
+                  <button type="button" className="tactile-btn btn-outline" style={{ borderRadius: 999 }} onClick={() => setOrgTab('exhibition')}>
+                    Open Exhibition
+                  </button>
                 </div>
 
                 <form className="surface-card" onSubmit={handleAddShift} style={{ display: 'grid', gridTemplateColumns: '160px 130px 1fr 160px auto', gap: 10, alignItems: 'center' }}>
@@ -1389,6 +1395,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                   </div>
                   <form onSubmit={handlePostGroupBroadcast} style={{ display: 'grid', gridTemplateColumns: '180px 1fr auto', gap: 10 }}>
                     <select
+                      aria-label="Channel"
                       value={groupChannel}
                       onChange={(e) => setGroupChannel(e.target.value as DiscordMessage['channel'])}
                       style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
@@ -1443,10 +1450,37 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
               );
               return (
                 <>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>
-                    ID Cards Collected &amp; Check-in Tracker
-                  </h2>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                    <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>
+                      ID Cards Collected &amp; Check-in Tracker
+                    </h2>
+                    <button type="button" className="tactile-btn btn-primary" style={{ borderRadius: 999 }} onClick={() => { setIdScanMsg(null); setIdScanOpen(true); }}>
+                      <Camera size={16} /> Scan pass QR
+                    </button>
+                  </div>
+                  {idScanMsg && (
+                    <div className="surface-card" role="status" style={{ padding: '10px 16px', fontSize: 13, background: 'var(--brand-50)' }}>
+                      {idScanMsg}
+                    </div>
+                  )}
+                  {idScanOpen && (
+                    <QrScanner
+                      title="Scan attendee pass"
+                      hint="Scan the QR on a pass to check the attendee in and mark their ID card collected."
+                      onClose={() => setIdScanOpen(false)}
+                      onResult={(raw) => {
+                        const hit = matchAttendee(raw, attendees);
+                        setIdScanOpen(false);
+                        if (!hit) {
+                          setIdScanMsg(`No attendee found for "${raw.slice(0, 32)}".`);
+                          return;
+                        }
+                        setAttendees((prev) => prev.map((a) => (a.id === hit.id ? { ...a, checkedIn: true, idCardIssued: true } : a)));
+                        setIdScanMsg(`${hit.name} (${hit.passId}) checked in and ID card collected.`);
+                      }}
+                    />
+                  )}
+                  <div className="id-stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
                     <div className="surface-card">
                       <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Total registered</div>
                       <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }}>{attendees.length}</div>
@@ -1509,298 +1543,138 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
               );
             })()}
 
-            {orgTab === 'stays' && (
-              <>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>
-                  Accommodation &amp; Stay Duration Tracking
-                </h2>
-                <div className="surface-card" style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--brand-50)' }}>
-                  <div style={{ fontSize: 13 }}>
-                    <strong>Payment &amp; Accommodation Coordinator:</strong> {STAY_PAYMENT_CONTACT.name} · {STAY_PAYMENT_CONTACT.phone} · UPI: {STAY_PAYMENT_CONTACT.upi}
-                  </div>
-                  <StatusPill tone="teal">Active Payee</StatusPill>
-                </div>
-                <form className="surface-card" onSubmit={handleAddStay} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 140px 90px 70px 130px auto', gap: 8, alignItems: 'center' }}>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Attendee name *"
-                    value={draftStay.attendeeName}
-                    onChange={(e) => setDraftStay({ ...draftStay, attendeeName: e.target.value })}
-                    style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                  />
-                  <input
-                    type="email"
-                    required
-                    placeholder="Attendee email *"
-                    value={draftStay.attendeeEmail}
-                    onChange={(e) => setDraftStay({ ...draftStay, attendeeEmail: e.target.value })}
-                    style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Guest House / Hostel"
-                    value={draftStay.venue}
-                    onChange={(e) => setDraftStay({ ...draftStay, venue: e.target.value })}
-                    style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Room #"
-                    value={draftStay.room}
-                    onChange={(e) => setDraftStay({ ...draftStay, room: e.target.value })}
-                    style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                  />
-                  <input
-                    type="number"
-                    min={1}
-                    max={14}
-                    value={draftStay.nights}
-                    onChange={(e) => setDraftStay({ ...draftStay, nights: Number(e.target.value) })}
-                    style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                  />
-                  <input
-                    type="tel"
-                    placeholder="Contact phone"
-                    value={draftStay.contactPhone}
-                    onChange={(e) => setDraftStay({ ...draftStay, contactPhone: e.target.value })}
-                    style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                  />
-                  <button type="submit" className="tactile-btn btn-primary"><Plus size={14} /> Assign stay</button>
-                </form>
+            {orgTab === 'exhibition' && (
+              <ExhibitionManager
+                roleInvites={roleInvites}
+                setRoleInvites={setRoleInvites}
+                exhibitionMap={exhibitionMap}
+                setExhibitionMap={setExhibitionMap}
+              />
+            )}
 
-                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  {stays.map((st) => (
-                    <div key={st.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingBottom: 10, borderBottom: '1px solid var(--border-default)' }}>
-                      <div>
-                        <div style={{ fontWeight: 600, fontSize: 14 }}>
-                          {st.attendeeName} ({st.attendeeEmail})
-                        </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                          {st.venue} · {st.room} · <strong>{st.nights} nights</strong> ({st.checkIn} → {st.checkOut}){st.contactPhone ? ` · Contact: ${st.contactPhone}` : ''}
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        {st.extensionRequested && (
-                          <button
-                            type="button"
-                            className="tactile-btn btn-primary"
-                            style={{ padding: '5px 10px', fontSize: 12 }}
-                            onClick={() =>
-                              setStays((prev) =>
-                                prev.map((item) =>
-                                  item.id === st.id
-                                    ? {
-                                        ...item,
-                                        nights: item.nights + (item.extensionRequested?.extraNights ?? 1),
-                                        status: 'Checked in',
-                                        extensionRequested: undefined,
-                                      }
-                                    : item
-                                )
-                              )
-                            }
-                          >
-                            Approve +{st.extensionRequested.extraNights}d extension
-                          </button>
-                        )}
-                        <StatusPill tone={st.status === 'Ending soon' ? 'amber' : st.status === 'Unmapped' ? 'neutral' : 'green'}>
-                          {st.status}
-                        </StatusPill>
-                        <button
-                          type="button"
-                          className="tactile-btn btn-outline"
-                          style={{ padding: '5px 10px', fontSize: 12 }}
-                          onClick={() =>
-                            setStays((prev) =>
-                              prev.map((item) =>
-                                item.id === st.id
-                                  ? {
-                                      ...item,
-                                      room: item.status === 'Unmapped' ? 'Room 208' : 'Unassigned',
-                                      status: item.status === 'Unmapped' ? 'Assigned' : 'Unmapped',
-                                    }
-                                  : item
-                              )
-                            )
-                          }
-                        >
-                          {st.status === 'Unmapped' ? 'Map Room' : 'Unmap'}
-                        </button>
-                      </div>
+            {orgTab === 'stays' && (() => {
+              const phase = (st: (typeof stays)[number]) => stayPhase(st);
+              const counts = {
+                total: stays.length,
+                notArrived: stays.filter((x) => phase(x) === 'Not arrived').length,
+                inHouse: stays.filter((x) => phase(x) === 'Checked in').length,
+                out: stays.filter((x) => phase(x) === 'Checked out').length,
+                nights: stays.reduce((n, x) => n + x.nights, 0),
+              };
+              const shown = stays.filter((x) => stayFilter === 'All' || phase(x) === stayFilter);
+              const setStay = (id: string, change: Partial<(typeof stays)[number]>) =>
+                setStays((prev) => prev.map((x) => (x.id === id ? { ...x, ...change } : x)));
+              const onStaySheet = async (file?: File) => {
+                if (!file) return;
+                try {
+                  const { items, skipped } = rowsToStays(await readTableFile(file));
+                  if (!items.length) {
+                    setStayMsg('No stays found. The first row must be headings, and each guest needs a name and email.');
+                    return;
+                  }
+                  const r = mergeStays(stays, items);
+                  setStays(r.next);
+                  setStayMsg(`${r.added} added, ${r.updated} updated${skipped ? `, ${skipped} skipped` : ''}.`);
+                } catch (e) {
+                  setStayMsg(e instanceof Error && e.message.startsWith('That file') ? e.message : 'Could not read that file. Use .xlsx or .csv.');
+                }
+              };
+              const downloadStayTemplate = () => {
+                const csv = 'Guest,Email,Phone,Guest house / Hotel,Room,Check-in,Check-out\nAsha Raman,asha@example.com,+91 90000 00001,Guest House A,204,9 Dec 2026,13 Dec 2026\n';
+                const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'stays-template.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              };
+              return (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>Accommodation</h2>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <label className="tactile-btn btn-primary" style={{ borderRadius: 999, cursor: 'pointer' }}>
+                      Upload stays
+                      <input type="file" accept=".xlsx,.xls,.csv,text/csv" hidden onChange={(e) => { void onStaySheet(e.target.files?.[0]); e.target.value = ''; }} />
+                    </label>
+                    <button type="button" className="tactile-btn btn-outline" style={{ borderRadius: 999 }} onClick={downloadStayTemplate}>Template</button>
+                    <button type="button" className="tactile-btn btn-outline" style={{ borderRadius: 999 }} onClick={exportRoomingList}>Export list</button>
+                  </div>
+                </div>
+                {stayMsg && <div role="status" style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{stayMsg}</div>}
+
+                <div className="stay-stats">
+                  {([['Registered', counts.total], ['Not arrived', counts.notArrived], ['Checked in', counts.inHouse], ['Checked out', counts.out], ['Total nights', counts.nights]] as const).map(([label, n]) => (
+                    <div key={label} className="surface-card stay-stat">
+                      <div className="stay-stat-n">{n}</div>
+                      <div className="stay-stat-l">{label}</div>
                     </div>
                   ))}
                 </div>
+
+                <form className="surface-card" onSubmit={handleAddStay} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 140px 90px 70px 130px auto', gap: 8, alignItems: 'center' }}>
+                  <input className="ds-input" type="text" required placeholder="Attendee name *" value={draftStay.attendeeName} onChange={(e) => setDraftStay({ ...draftStay, attendeeName: e.target.value })} style={{ minHeight: 40, padding: '0 10px', fontSize: 13 }} />
+                  <input className="ds-input" type="email" required placeholder="Attendee email *" value={draftStay.attendeeEmail} onChange={(e) => setDraftStay({ ...draftStay, attendeeEmail: e.target.value })} style={{ minHeight: 40, padding: '0 10px', fontSize: 13 }} />
+                  <input className="ds-input" type="text" placeholder="Guest House / Hostel" value={draftStay.venue} onChange={(e) => setDraftStay({ ...draftStay, venue: e.target.value })} style={{ minHeight: 40, padding: '0 10px', fontSize: 13 }} />
+                  <input className="ds-input" type="text" placeholder="Room #" value={draftStay.room} onChange={(e) => setDraftStay({ ...draftStay, room: e.target.value })} style={{ minHeight: 40, padding: '0 10px', fontSize: 13 }} />
+                  <input className="ds-input" type="number" min={1} max={14} aria-label="Nights" value={draftStay.nights} onChange={(e) => setDraftStay({ ...draftStay, nights: Number(e.target.value) })} style={{ minHeight: 40, padding: '0 10px', fontSize: 13 }} />
+                  <input className="ds-input" type="tel" placeholder="Contact phone" value={draftStay.contactPhone} onChange={(e) => setDraftStay({ ...draftStay, contactPhone: e.target.value })} style={{ minHeight: 40, padding: '0 10px', fontSize: 13 }} />
+                  <button type="submit" className="tactile-btn btn-primary" style={{ borderRadius: 999 }}><Plus size={14} /> Add stay</button>
+                </form>
+
+                <div className="ios-segmented" role="group" aria-label="Filter stays" style={{ gridTemplateColumns: 'repeat(4, 1fr)', maxWidth: 480 }}>
+                  {(['All', 'Not arrived', 'Checked in', 'Checked out'] as const).map((f) => (
+                    <button key={f} type="button" className={`ios-seg-btn ${stayFilter === f ? 'is-active' : ''}`} aria-pressed={stayFilter === f} onClick={() => setStayFilter(f)}>{f}</button>
+                  ))}
+                </div>
+
+                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {shown.length === 0 && <div style={{ fontSize: 13, color: 'var(--color-text-tertiary)' }}>No guests here yet.</div>}
+                  {shown.map((st) => {
+                    const ph = phase(st);
+                    return (
+                      <div key={st.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingBottom: 10, borderBottom: '0.5px solid var(--color-border-default)', flexWrap: 'wrap' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 600, fontSize: 14 }}>{st.attendeeName}</div>
+                          <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                            {st.venue} · {st.room} · <strong>{st.nights} {st.nights === 1 ? 'night' : 'nights'}</strong>{st.checkIn ? ` (${st.checkIn} → ${st.checkOut})` : ''}{st.contactPhone ? ` · ${st.contactPhone}` : ''}
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          {st.extensionRequested && (
+                            <button
+                              type="button"
+                              className="tactile-btn btn-tonal"
+                              style={{ padding: '5px 10px', fontSize: 12, borderRadius: 999 }}
+                              onClick={() => setStay(st.id, { nights: st.nights + (st.extensionRequested?.extraNights ?? 1), extensionRequested: undefined })}
+                            >
+                              Approve +{st.extensionRequested.extraNights} night
+                            </button>
+                          )}
+                          <StatusPill tone={ph === 'Checked in' ? 'green' : ph === 'Checked out' ? 'neutral' : 'amber'}>{ph}</StatusPill>
+                          {ph === 'Not arrived' && (
+                            <button type="button" className="tactile-btn btn-outline" style={{ padding: '5px 12px', fontSize: 12, borderRadius: 999 }} onClick={() => setStay(st.id, { status: 'Checked in', checkedOut: false })}>Check in</button>
+                          )}
+                          {ph === 'Checked in' && (
+                            <button type="button" className="tactile-btn btn-outline" style={{ padding: '5px 12px', fontSize: 12, borderRadius: 999 }} onClick={() => setStay(st.id, { checkedOut: true })}>Check out</button>
+                          )}
+                          {ph === 'Checked out' && (
+                            <button type="button" className="tactile-btn btn-outline" style={{ padding: '5px 12px', fontSize: 12, borderRadius: 999 }} onClick={() => setStay(st.id, { checkedOut: false })}>Undo</button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </>
-            )}
+              );
+            })()}
 
             {orgTab === 'catalogue' && (
               <>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>
-                  Transport, Map Pin Drop &amp; Nearby Locations
-                </h2>
-                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 600, fontSize: 14 }}>Drop Pin on Map (Google Maps link optional)</span>
-                    {droppedPin && (
-                      <StatusPill tone="green">
-                        Pin dropped: {droppedPin.lat.toFixed(4)}° N, {droppedPin.lng.toFixed(4)}° E
-                      </StatusPill>
-                    )}
-                  </div>
-                  <div
-                    onClick={(e) => {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const x = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
-                      const y = Math.max(5, Math.min(95, ((e.clientY - rect.top) / rect.height) * 100));
-                      const lat = Number((17.5947 + (50 - y) * 0.0004).toFixed(5));
-                      const lng = Number((78.123 + (x - 50) * 0.0004).toFixed(5));
-                      setDroppedPin({ x, y, lat, lng });
-                    }}
-                    style={{
-                      position: 'relative',
-                      height: 150,
-                      borderRadius: 12,
-                      border: '1px solid var(--border-default)',
-                      background: 'linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 55%, #eef2ff 100%)',
-                      backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)',
-                      backgroundSize: '20px 20px',
-                      cursor: 'crosshair',
-                      overflow: 'hidden',
-                    }}
-                    title="Click anywhere to drop a pin"
-                  >
-                    <div style={{ position: 'absolute', top: 8, left: 10, fontSize: 12, fontWeight: 600, color: 'var(--color-bg-brand)', background: 'rgba(255,255,255,0.88)', padding: '3px 8px', borderRadius: 999 }}>
-                      IIT Hyderabad · Kandi Campus Map (Click to drop pin)
-                    </div>
-                    {droppedPin && (
-                      <div
-                        style={{
-                          position: 'absolute',
-                          left: `${droppedPin.x}%`,
-                          top: `${droppedPin.y}%`,
-                          transform: 'translate(-50%, -100%)',
-                          color: '#dc2626',
-                        }}
-                      >
-                        <MapPin size={26} fill="#dc2626" color="#ffffff" />
-                      </div>
-                    )}
-                  </div>
-                  <form onSubmit={handleAddNearby} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: 10, alignItems: 'center' }}>
-                    <input
-                      type="text"
-                      required
-                      placeholder="New spot / refreshment title *"
-                      value={draftNearby.title}
-                      onChange={(e) => setDraftNearby({ ...draftNearby, title: e.target.value })}
-                      style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Details (e.g. High tea at 16:30 · 2 min walk)"
-                      value={draftNearby.subtitle}
-                      onChange={(e) => setDraftNearby({ ...draftNearby, subtitle: e.target.value })}
-                      style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                    />
-                    <input
-                      type="url"
-                      placeholder="Google Maps link (optional)"
-                      value={draftNearby.mapsUrl}
-                      onChange={(e) => setDraftNearby({ ...draftNearby, mapsUrl: e.target.value })}
-                      style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                    />
-                    <button type="submit" className="tactile-btn btn-primary"><Plus size={14} /> Add to Attendee App</button>
-                  </form>
-                </div>
-
-                <form className="surface-card" onSubmit={handleAddTransportRoute} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div style={{ fontWeight: 600, fontSize: 14 }}>Add Multi-Stop Transport Route (Stop 1 → Stop 2 → Campus)</div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Route Title (e.g. New Bus Stop → Kandi) *"
-                      value={draftRoute.title}
-                      onChange={(e) => setDraftRoute({ ...draftRoute, title: e.target.value })}
-                      style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Stop 1 (e.g. New Bus Stop) *"
-                      value={draftRoute.stop1}
-                      onChange={(e) => setDraftRoute({ ...draftRoute, stop1: e.target.value })}
-                      style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Stop 1 Google location (optional)"
-                      value={draftRoute.stop1Loc}
-                      onChange={(e) => setDraftRoute({ ...draftRoute, stop1Loc: e.target.value })}
-                      style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Stop 2 / Transfer Stop"
-                      value={draftRoute.stop2}
-                      onChange={(e) => setDraftRoute({ ...draftRoute, stop2: e.target.value })}
-                      style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Stop 2 Google location (optional)"
-                      value={draftRoute.stop2Loc}
-                      onChange={(e) => setDraftRoute({ ...draftRoute, stop2Loc: e.target.value })}
-                      style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
-                    />
-                    <button type="submit" className="tactile-btn btn-primary"><Plus size={14} /> Add Route</button>
-                  </div>
-                </form>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-
-                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div style={{ fontWeight: 600 }}>Nearby &amp; Refreshments ({nearbySpots.length})</div>
-                    {nearbySpots.map((n) => (
-                      <div key={n.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-                        <div>
-                          <div style={{ fontWeight: 600 }}>{n.title}</div>
-                          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{n.subtitle}</div>
-                        </div>
-                        {n.mapsUrl && (
-                          <a href={n.mapsUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--color-action-primary)', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                            Maps <ExternalLink size={12} />
-                          </a>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div style={{ fontWeight: 600 }}>Transport routes ({transportRoutes.length})</div>
-                    {transportRoutes.map((t) => (
-                      <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-                        <div>
-                          <div style={{ fontWeight: 600 }}>{t.title}</div>
-                          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{t.subtitle}</div>
-                        </div>
-                        <button
-                          type="button"
-                          className="tactile-btn btn-outline"
-                          style={{ padding: '4px 10px', fontSize: 12 }}
-                          onClick={() =>
-                            setTransportRoutes((prev) =>
-                              prev.map((r) => (r.id === t.id ? { ...r, badge: 'Updated' } : r))
-                            )
-                          }
-                        >
-                          Mark live
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>Travel &amp; nearby</h2>
+                <TransportEditor routes={transportRoutes} setRoutes={setTransportRoutes} />
+                <NearbyEditor spots={nearbySpots} setSpots={setNearbySpots} />
               </>
             )}
 
@@ -1820,6 +1694,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
               />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
                 <select
+                  aria-label="Day"
                   value={draftSession.day}
                   onChange={(e) => setDraftSession({ ...draftSession, day: Number(e.target.value) as 0 | 1 | 2 | 3 | 4 })}
                   style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
@@ -1832,12 +1707,14 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                 </select>
                 <input
                   type="time"
+                  aria-label="Start time"
                   value={draftSession.start}
                   onChange={(e) => setDraftSession({ ...draftSession, start: e.target.value })}
                   style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
                 />
                 <input
                   type="time"
+                  aria-label="End time"
                   value={draftSession.end}
                   onChange={(e) => setDraftSession({ ...draftSession, end: e.target.value })}
                   style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
@@ -1897,6 +1774,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
     if (orgViewMode === 'app') {
       const checkedInCount = attendees.filter((a) => a.checkedIn).length;
       const activeVolCount = new Set(volunteerShifts.map((s) => s.volunteer)).size;
+      const activeOrgTab = orgTabs.find((t) => t.id === orgTab);
       return (
         <div className="mobile-stage">
           <div className="phone-frame org-app-mode">
@@ -1906,15 +1784,42 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
               <span style={{ fontSize: 12 }}>5G</span>
             </div>
             <header className="app-bar">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontWeight: 700, fontSize: 16, fontFamily: 'var(--font-display)' }}>Organiser App</span>
-                <StatusPill tone="green">Live</StatusPill>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <button
+                  type="button"
+                  aria-label="Open organiser menu"
+                  onClick={() => setOrgMenuOpen(true)}
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    border: '1px solid var(--color-border-default)',
+                    background: 'var(--color-bg-surface)',
+                    color: 'var(--color-text-primary)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Menu size={18} />
+                </button>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontWeight: 700, fontSize: 15, fontFamily: 'var(--font-display)', whiteSpace: 'nowrap' }}>Organiser</span>
+                    <StatusPill tone="green">Live</StatusPill>
+                  </div>
+                  {activeOrgTab && (
+                    <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', lineHeight: 1.1 }}>{activeOrgTab.label}</div>
+                  )}
+                </div>
               </div>
               <button
                 type="button"
                 className="tactile-btn btn-outline"
-                style={{ minHeight: 36, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
+                style={{ minHeight: 34, padding: '0 10px', fontSize: 12, borderRadius: 999, flexShrink: 0 }}
                 onClick={() => {
+                  setOrgMenuOpen(false);
                   setOrgViewMode('desktop');
                   setOrgView('Calendar');
                 }}
@@ -1922,8 +1827,8 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                 <Monitor size={13} /> Desktop
               </button>
             </header>
-            <main className="screen-scroll" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+            <main className="screen-scroll" style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 28 }}>
+              <div className="org-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
                 {[
                   { label: 'Sessions', value: sessions.length },
                   { label: 'Posters', value: posters.length },
@@ -1938,6 +1843,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                       borderRadius: 14,
                       padding: '8px 6px',
                       textAlign: 'center',
+                      minWidth: 0,
                     }}
                   >
                     <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)' }}>{stat.value}</div>
@@ -1947,22 +1853,51 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
               </div>
               {orgBody}
             </main>
-            <nav className="bottom-nav" style={{ gridTemplateColumns: `repeat(${orgTabs.length}, 1fr)` }} aria-label="Organiser app navigation">
-              {orgTabs.map(({ id, label, icon: Icon }) => {
-                const isAct = orgTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`bottom-nav-item ${isAct ? 'is-active' : ''}`}
-                    onClick={() => setOrgTab(id)}
-                  >
-                    <Icon size={18} />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </nav>
+            {orgMenuOpen && (
+              <div className="org-drawer-backdrop" onClick={() => setOrgMenuOpen(false)}>
+                <aside className="org-drawer" aria-label="Organiser menu" onClick={(e) => e.stopPropagation()}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <div>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-action-primary)' }}>PHOTONICS 2026</div>
+                      <div style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 700 }}>Organiser Menu</div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Close menu"
+                      onClick={() => setOrgMenuOpen(false)}
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 999,
+                        border: '1px solid var(--color-border-default)',
+                        background: 'var(--color-bg-surface)',
+                        color: 'var(--color-text-primary)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {orgTabs.map(({ id, label, icon: Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`sidebar-nav-item ${orgTab === id ? 'is-active' : ''}`}
+                        onClick={() => {
+                          setOrgTab(id);
+                          setOrgMenuOpen(false);
+                        }}
+                      >
+                        <Icon size={16} /> {label}
+                      </button>
+                    ))}
+                  </div>
+                </aside>
+              </div>
+            )}
           </div>
         </div>
       );
@@ -1984,9 +1919,10 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                 { id: 'programme', label: 'Google Calendar', icon: Calendar },
                 { id: 'posters', label: 'Posters (500+ Excel)', icon: BookOpen },
                 { id: 'idcards', label: 'ID Cards & Check-in', icon: ShieldCheck },
-                { id: 'invites', label: 'Volunteers & Exhibitors', icon: Users },
-                { id: 'stays', label: 'Accommodation & Stays', icon: BedDouble },
-                { id: 'catalogue', label: 'Transport & Nearby', icon: MapPin },
+                { id: 'invites', label: 'Volunteers', icon: Users },
+                { id: 'exhibition', label: 'Exhibition', icon: MapPin },
+                { id: 'stays', label: 'Accommodation', icon: BedDouble },
+                { id: 'catalogue', label: 'Travel & Nearby', icon: Bus },
               ] as const
             ).map(({ id, label, icon: Icon }) => (
               <button
@@ -2176,6 +2112,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
             <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>To: {mailTarget.organiserEmail}</div>
             <textarea
               rows={3}
+              aria-label="Message"
               value={mailMessage}
               onChange={(e) => setMailMessage(e.target.value)}
               style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13, fontFamily: 'inherit' }}

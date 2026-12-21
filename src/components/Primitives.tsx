@@ -1,4 +1,5 @@
 import React from 'react';
+import QRCode from 'qrcode';
 import {
   AlertCircle,
   AlertTriangle,
@@ -316,8 +317,35 @@ export const PhotonicsMark: React.FC<{ size?: number }> = ({ size = 24 }) => (
   </svg>
 );
 
-export const QrPattern: React.FC<{ size?: number }> = ({ size = 136 }) => (
-  <svg width={size} height={size} viewBox="0 0 29 29" fill="none" aria-label="Attendee QR Pass">
+export const QrPattern: React.FC<{ size?: number; value?: string }> = ({ size = 136, value }) => {
+  const real = React.useMemo(() => {
+    if (!value) return null;
+    try {
+      const qr = QRCode.create(value, { errorCorrectionLevel: 'M' });
+      const n = qr.modules.size as number;
+      const data = qr.modules.data as Uint8Array;
+      let d = '';
+      for (let y = 0; y < n; y += 1) {
+        for (let x = 0; x < n; x += 1) {
+          if (data[y * n + x]) d += `M${x + 2} ${y + 2}h1v1h-1z`;
+        }
+      }
+      return { n: n + 4, d };
+    } catch {
+      return null;
+    }
+  }, [value]);
+
+  if (real) {
+    return (
+      <svg width={size} height={size} viewBox={`0 0 ${real.n} ${real.n}`} shapeRendering="crispEdges" aria-label={`QR code ${value}`}>
+        <rect width={real.n} height={real.n} fill="#FFFFFF" />
+        <path fill="#0B3A4B" d={real.d} />
+      </svg>
+    );
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 29 29" fill="none" aria-label="Attendee QR Pass">
     <rect width="29" height="29" fill="#FFFFFF" />
     <path
       fill="#0B3A4B"
@@ -325,3 +353,4 @@ export const QrPattern: React.FC<{ size?: number }> = ({ size = 136 }) => (
     />
   </svg>
 );
+};

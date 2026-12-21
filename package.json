@@ -10,14 +10,18 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "jsqr": "^1.4.0",
     "lucide-react": "^0.511.0",
     "pdfjs-dist": "^6.5.438",
+    "qrcode": "^1.5.4",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "read-excel-file": "^9.3.30"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",

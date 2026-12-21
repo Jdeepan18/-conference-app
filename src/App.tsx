@@ -22,6 +22,7 @@ import {
   PlatformConference,
   PosterItem,
   RoleInvite,
+  type IdCardAccess,
   StayAssignment,
   TRANSPORT_ROUTES,
   TransportRoute,
@@ -58,7 +59,18 @@ function usePersistentState<T>(key: string, fallback: T): [T, React.Dispatch<Rea
 }
 
 export const App: React.FC = () => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const open = document.querySelectorAll<HTMLElement>('.modal-backdrop');
+      open[open.length - 1]?.click();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
   const [surface, setSurface] = useState<AppSurface | null>(null);
+  const [previewFromOrganiser, setPreviewFromOrganiser] = useState(false);
   const [organiserViewMode, setOrganiserViewMode] = useState<'desktop' | 'app'>('app');
   const [inActiveConference, setInActiveConference] = useState<boolean>(true);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
@@ -80,7 +92,9 @@ export const App: React.FC = () => {
     'ph26_vol_checkins_v1',
     INITIAL_VOLUNTEER_CHECKINS
   );
-  const [roleInvites, setRoleInvites] = usePersistentState<RoleInvite[]>('ph26_invites_v2', INITIAL_ROLE_INVITES);
+  const [roleInvites, setRoleInvites] = usePersistentState<RoleInvite[]>('ph26_invites_v3', INITIAL_ROLE_INVITES);
+  const [exhibitionMap, setExhibitionMap] = usePersistentState<string | null>('ph26_expo_map_v1', null);
+  const [idCardAccess, setIdCardAccess] = usePersistentState<IdCardAccess>('ph26_idcard_access_v1', 'everyone');
   const [stays, setStays] = usePersistentState<StayAssignment[]>('ph26_stays_v2', INITIAL_STAYS);
   const [discordMessages, setDiscordMessages] = usePersistentState<DiscordMessage[]>(
     'ph26_discord_v3',
@@ -130,6 +144,7 @@ export const App: React.FC = () => {
     setRoleInvites((prev) =>
       prev.map((i) => (i.id === invite.id ? { ...i, status: 'Accepted' } : i))
     );
+    setPreviewFromOrganiser(true);
     setSurface('attendee');
   };
 
@@ -201,7 +216,7 @@ export const App: React.FC = () => {
                 )
                 .map((inv) => (
                   <option key={inv.id} value={inv.email.toLowerCase()}>
-                    {inv.email} ({inv.role})
+                    {inv.name ?? inv.email} ({inv.role === 'volunteer' ? 'Volunteer' : 'Exhibitor'})
                   </option>
                 ))}
             </select>
@@ -318,10 +333,27 @@ export const App: React.FC = () => {
           flexShrink: 0,
         }}
       >
-        <span style={{ opacity: 0.8 }}>Testing Mode</span>
+        {previewFromOrganiser && surface === 'attendee' ? (
+          <button
+            type="button"
+            onClick={() => {
+              setPreviewFromOrganiser(false);
+              setSurface('organiser');
+            }}
+            aria-label="Back to Organiser Studio"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: '#ffffff' }}
+          >
+            <ArrowLeft size={13} /> Organiser Studio
+          </button>
+        ) : (
+          <span style={{ opacity: 0.8 }}>Testing Mode</span>
+        )}
         <button
           type="button"
-          onClick={() => setSurface(null)}
+          onClick={() => {
+            setPreviewFromOrganiser(false);
+            setSurface(null);
+          }}
           aria-label="Exit to Testing Launcher"
           style={{
             padding: '2px 10px',
@@ -354,9 +386,14 @@ export const App: React.FC = () => {
           attendees={attendees}
           setAttendees={setAttendees}
           sessions={sessions}
+          setSessions={setSessions}
+          idCardAccess={idCardAccess}
+          exhibitionMap={exhibitionMap}
           posters={posters}
           transportRoutes={transportRoutes}
+          setTransportRoutes={setTransportRoutes}
           nearbySpots={nearbySpots}
+          setNearbySpots={setNearbySpots}
           roleInvites={roleInvites}
           setRoleInvites={setRoleInvites}
           volunteerShifts={volunteerShifts}
@@ -397,6 +434,10 @@ export const App: React.FC = () => {
             volunteerCheckIns={volunteerCheckIns}
             roleInvites={roleInvites}
             setRoleInvites={setRoleInvites}
+            idCardAccess={idCardAccess}
+            setIdCardAccess={setIdCardAccess}
+            exhibitionMap={exhibitionMap}
+            setExhibitionMap={setExhibitionMap}
             onPreviewInvite={openInviteInAttendee}
             stays={stays}
             setStays={setStays}

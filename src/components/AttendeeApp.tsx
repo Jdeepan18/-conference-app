@@ -51,6 +51,7 @@ import {
   CONFERENCES_LIST,
   ConferenceSession,
   DAY_LABELS,
+  CONFERENCE_END_DATE,
   DiscordMessage,
   INITIAL_SAVED_CONTACTS,
   MY_PROFILE,
@@ -58,6 +59,9 @@ import {
   PlatformConference,
   PosterItem,
   RoleInvite,
+  type IdCardAccess,
+  volunteerAccess,
+  stayPhase,
   SavedContact,
   STAY_PAYMENT_CONTACT,
   StayAssignment,
@@ -66,7 +70,14 @@ import {
   VolunteerShift,
 } from '../data/conferenceData';
 import { Avatar, PhotonicsMark, QrPattern, StatusPill } from './Primitives';
-import { extractTextFromFile, normalizeScheduleLines } from '../utils/pdfScheduleParser';
+import { matchAttendee } from '../utils/matchAttendee';
+import { MAX_PDF_BYTES, csvCell, safeUrl } from '../utils/safe';
+import { parseStayDate } from '../utils/stayImport';
+import { VolunteerProgrammeEditor } from './VolunteerProgrammeEditor';
+import { TransportEditor } from './TransportEditor';
+import { NearbyEditor } from './NearbyEditor';
+import { ExhibitionMapView } from './ExhibitionMapView';
+import { QrScanner } from './LazyQrScanner';
 
 interface AttendeeAppProps {
   activeUserEmail: string;
@@ -75,9 +86,14 @@ interface AttendeeAppProps {
   attendees: AttendeeRecord[];
   setAttendees: React.Dispatch<React.SetStateAction<AttendeeRecord[]>>;
   sessions: ConferenceSession[];
+  setSessions?: React.Dispatch<React.SetStateAction<ConferenceSession[]>>;
+  idCardAccess?: IdCardAccess;
+  exhibitionMap?: string | null;
   posters: PosterItem[];
   transportRoutes: TransportRoute[];
+  setTransportRoutes?: React.Dispatch<React.SetStateAction<TransportRoute[]>>;
   nearbySpots: NearbySpot[];
+  setNearbySpots?: React.Dispatch<React.SetStateAction<NearbySpot[]>>;
   roleInvites: RoleInvite[];
   setRoleInvites: React.Dispatch<React.SetStateAction<RoleInvite[]>>;
   volunteerShifts: VolunteerShift[];
@@ -91,12 +107,13 @@ interface AttendeeAppProps {
   setPlatformConferences: React.Dispatch<React.SetStateAction<PlatformConference[]>>;
 }
 
-type TabId = 'today' | 'transport' | 'nearby' | 'wallet' | 'volunteer' | 'exhibitor' | 'profile' | 'qr-scan';
+type TabId = 'today' | 'transport' | 'nearby' | 'wallet' | 'volunteer' | 'programme' | 'exhibitor' | 'profile' | 'qr-scan';
 type Route =
   | { name: 'tab'; tab: TabId }
   | { name: 'full-timetable' }
   | { name: 'session'; sessionId: string }
   | { name: 'venues' }
+  | { name: 'exhibition' }
   | { name: 'my-qr' }
   | { name: 'explore' }
   | { name: 'profile' }
@@ -134,8 +151,13 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   sessions,
   posters,
   transportRoutes,
+  setTransportRoutes,
   nearbySpots,
+  setNearbySpots,
   roleInvites,
+  setSessions,
+  idCardAccess = 'everyone',
+  exhibitionMap = null,
   volunteerShifts,
   volunteerCheckIns,
   setVolunteerCheckIns,
@@ -155,8 +177,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   const [navDir, setNavDir] = useState<'push' | 'pop' | 'tab'>('tab');
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [qrScannerOpen, setQrScannerOpen] = useState(false);
-  const [qrScanError, setQrScanError] = useState<string | null>(null);
-  const qrVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [checkInScanOpen, setCheckInScanOpen] = useState(false);
   const walletSwipeStartX = useRef<number | null>(null);
   const [walletDragX, setWalletDragX] = useState(0);
   const [walletSlideDir, setWalletSlideDir] = useState<'left' | 'right' | null>(null);
@@ -166,69 +187,6 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     setHistory([{ name: 'tab', tab: !inActiveConference ? 'profile' : isVolOnLaunch ? 'volunteer' : 'today' }]);
   }, [inActiveConference, isVolOnLaunch]);
 
-  useEffect(() => {
-    if (!qrScannerOpen) return;
-    let stream: MediaStream | null = null;
-    let timerId: number | null = null;
-    let cancelled = false;
-    setQrScanError(null);
-
-    const startScanner = async () => {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setQrScanError('Camera access requires HTTPS or a supported browser. You can enter details manually below.');
-        return;
-      }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false,
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        if (qrVideoRef.current) {
-          qrVideoRef.current.srcObject = stream;
-          await qrVideoRef.current.play().catch(() => {});
-        }
-        const Detector = (window as unknown as { BarcodeDetector?: new (opts: { formats: string[] }) => { detect: (src: HTMLVideoElement) => Promise<{ rawValue: string }[]> } }).BarcodeDetector;
-        if (Detector && qrVideoRef.current) {
-          const detector = new Detector({ formats: ['qr_code'] });
-          timerId = window.setInterval(async () => {
-            if (!qrVideoRef.current || qrVideoRef.current.readyState < 2) return;
-            try {
-              const codes = await detector.detect(qrVideoRef.current);
-              if (codes.length > 0 && codes[0].rawValue) {
-                const raw = codes[0].rawValue;
-                setQrScannerOpen(false);
-                setNewContact((prev) => ({
-                  ...prev,
-                  name: raw.includes('@') ? raw.split('@')[0] : raw.slice(0, 40),
-                  email: raw.includes('@') ? raw : prev.email,
-                  notes: `Scanned QR: ${raw}`,
-                }));
-                setAddContactOpen(true);
-                triggerHaptic();
-                showToast('QR code scanned!');
-              }
-            } catch {
-              // Ignore frame decode errors
-            }
-          }, 350);
-        }
-      } catch {
-        setQrScanError('Camera permission was denied or unavailable. Use manual entry or simulate a scan below.');
-      }
-    };
-
-    void startScanner();
-
-    return () => {
-      cancelled = true;
-      if (timerId !== null) window.clearInterval(timerId);
-      if (stream) stream.getTracks().forEach((t) => t.stop());
-    };
-  }, [qrScannerOpen]);
   const [selectedDay, setSelectedDay] = useState<0 | 1 | 2 | 3 | 4>(1);
   const [agendaFilter, setAgendaFilter] = useState<'all' | 'starred'>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'plenary' | 'talk' | 'poster' | 'meal'>('all');
@@ -544,7 +502,13 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   const handlePersonalPdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > MAX_PDF_BYTES) {
+      showToast('That file is larger than 15 MB.');
+      e.target.value = '';
+      return;
+    }
     try {
+      const { extractTextFromFile, normalizeScheduleLines } = await import('../utils/pdfScheduleParser');
       const rawText = await extractTextFromFile(file);
       const cleaned = normalizeScheduleLines(rawText);
       if (cleaned) {
@@ -578,12 +542,23 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   // Invite-gated roles for the active signed-in email
   const normalizedEmail = activeUserEmail.trim().toLowerCase();
   const hasVolunteerRole = roleInvites.some((i) => i.email.toLowerCase() === normalizedEmail && i.role === 'volunteer');
+  const myVolunteerInvite = roleInvites.find((i) => i.email.toLowerCase() === normalizedEmail && i.role === 'volunteer');
+  const volAccess = volunteerAccess(myVolunteerInvite, idCardAccess);
+  const [editTransport, setEditTransport] = useState(false);
+  const [editNearby, setEditNearby] = useState(false);
   const hasExhibitorRole = roleInvites.some((i) => i.email.toLowerCase() === normalizedEmail && i.role === 'exhibitor');
 
   // Matching poster, attendee record & stay for the signed-in attendee
   const myAttendee = attendees.find((a) => a.email.toLowerCase() === normalizedEmail);
   const myPoster = posters.find((p) => p.email.toLowerCase() === normalizedEmail);
-  const myStay = stays.find((s) => s.attendeeEmail.toLowerCase() === normalizedEmail);
+  const myStayRecord = stays.find((s) => s.attendeeEmail.toLowerCase() === normalizedEmail);
+  // Stay details belong to the conference. Outside it, show them only when the
+  // person has deliberately stayed on past the last conference day.
+  const stayRunsPastConference =
+    !!myStayRecord &&
+    (!!myStayRecord.extensionRequested ||
+      (parseStayDate(myStayRecord.checkOut)?.getTime() ?? 0) > (parseStayDate(CONFERENCE_END_DATE)?.getTime() ?? Infinity));
+  const myStay = myStayRecord && (inActiveConference || stayRunsPastConference) ? myStayRecord : undefined;
 
   const myVolunteerShift = volunteerShifts.find(
     (vs) =>
@@ -591,6 +566,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       (normalizedEmail.includes('rohan') && vs.volunteer.toLowerCase().includes('rohan'))
   );
   const myVolunteerName =
+    myVolunteerInvite?.name ??
     myVolunteerShift?.volunteer ??
     (normalizedEmail.includes('rohan') ? 'Rohan Verma' : myAttendee?.name ?? activeUserEmail.split('@')[0]);
   const myMentions = hasVolunteerRole
@@ -830,6 +806,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   const renderAppBar = () => {
     if (current.name === 'tab' && current.tab === 'today') {
       const stayEnding = myStay?.status === 'Ending soon';
+      const hasAlert = stayEnding || (hasVolunteerRole && myMentions.length > 0);
       const displayName = myAttendee?.name ?? MY_PROFILE.name;
       return (
         <header className="app-bar" style={{ minHeight: 58, padding: '6px 16px' }}>
@@ -837,9 +814,27 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             type="button"
             onClick={() => pushRoute({ name: 'profile' })}
             style={{ display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', minWidth: 0 }}
-            aria-label="Open Profile"
+            aria-label={hasAlert ? 'Open Profile (new notification)' : 'Open Profile'}
           >
-            <Avatar name={displayName} size={36 as unknown as 32} />
+            <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
+              <Avatar name={displayName} size={36 as unknown as 32} />
+              {hasAlert && (
+                <span
+                  title={stayEnding ? 'Stay ending soon' : 'New tag for you'}
+                  aria-label="New notification"
+                  style={{
+                    position: 'absolute',
+                    top: -1,
+                    right: -1,
+                    width: 10,
+                    height: 10,
+                    borderRadius: '50%',
+                    background: 'var(--color-danger)',
+                    border: '2px solid var(--color-bg-surface)',
+                  }}
+                />
+              )}
+            </span>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {displayName}
@@ -869,40 +864,6 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             >
               <Compass size={17} strokeWidth={1.75} />
             </button>
-            <button
-              type="button"
-              aria-label="Notifications and Stay"
-              onClick={() => pushRoute({ name: 'profile' })}
-              style={{
-                position: 'relative',
-                width: 36,
-                height: 36,
-                borderRadius: '50%',
-                background: 'var(--color-bg-subtle)',
-                border: '1px solid var(--color-border-default)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--color-text-primary)',
-              }}
-            >
-              <Bell size={16} />
-              {stayEnding && (
-                <span
-                  title="Stay ending soon"
-                  style={{
-                    position: 'absolute',
-                    top: -2,
-                    right: -2,
-                    width: 10,
-                    height: 10,
-                    borderRadius: '50%',
-                    background: 'var(--color-danger)',
-                    border: '2px solid var(--color-bg-surface)',
-                  }}
-                />
-              )}
-            </button>
           </div>
         </header>
       );
@@ -912,6 +873,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       'full-timetable': 'Full timetable',
       session: 'Session details',
       venues: 'Campus locations',
+      exhibition: 'Exhibition',
       'my-qr': 'My Connect QR',
       explore: 'Explore conferences',
       profile: 'Profile',
@@ -922,6 +884,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       wallet: 'Conference Wallet',
       'all-passes': 'Your Passes',
       volunteer: 'Volunteer Hub',
+      programme: 'Edit programme',
       'volunteer-chat': 'Team Channels',
       exhibitor: 'Exhibitor Booth',
     };
@@ -1562,6 +1525,18 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       );
     }
 
+    if (current.name === 'exhibition') {
+      return (
+        <div key="exhibition" className={animClass}>
+          <ExhibitionMapView
+            exhibitors={roleInvites.filter((i) => i.role === 'exhibitor')}
+            map={exhibitionMap}
+            highlightEmail={hasExhibitorRole ? activeUserEmail : undefined}
+          />
+        </div>
+      );
+    }
+
     if (current.name === 'venues') {
       return (
         <div key="venues" className={animClass} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1972,6 +1947,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Institution</div>
                   <input
                     type="text"
+                    aria-label="Institution"
                     value={profileCollege}
                     onChange={(e) => setProfileCollege(e.target.value)}
                     style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}
@@ -1985,6 +1961,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Location</div>
                   <input
                     type="text"
+                    aria-label="Location"
                     value={profileLocation}
                     onChange={(e) => setProfileLocation(e.target.value)}
                     style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}
@@ -2017,7 +1994,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700 }}>
-                  <BedDouble size={16} color={myStay.status === 'Ending soon' ? '#dc2626' : '#0b3a4b'} />
+                  <BedDouble size={16} color={myStay.status === 'Ending soon' ? 'var(--color-danger)' : '#0b3a4b'} />
                   Accommodation &amp; Stay
                 </div>
                 <StatusPill tone={myStay.status === 'Ending soon' ? 'amber' : 'green'}>{myStay.status}</StatusPill>
@@ -2151,7 +2128,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               </div>
             </div>
             <div style={{ padding: '24px 20px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-              <QrPattern size={148} />
+              <QrPattern size={148} value={`CONNECT:${activeUserEmail}`} />
               <StatusPill tone="blue">Scan to save my profile &amp; academic links</StatusPill>
             </div>
             <hr className="ticket-divider-light" />
@@ -2399,7 +2376,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                         height: 16,
                         padding: '0 4px',
                         borderRadius: 999,
-                        background: volChannel === ch ? '#ffffff' : '#dc2626',
+                        background: volChannel === ch ? '#ffffff' : 'var(--color-danger)',
                         color: volChannel === ch ? 'var(--color-bg-brand)' : '#ffffff',
                         fontSize: 12,
                         fontWeight: 700,
@@ -2417,6 +2394,10 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
           </div>
 
           {volChannel === 'check-in-desk' && (() => {
+            if (!volAccess.idCards) return <div className="surface-card" style={{ padding: 14, fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                <strong style={{ color: 'var(--color-text-primary)' }}>ID cards &amp; check-in</strong>
+                <div style={{ marginTop: 4 }}>The organiser hasn't turned this on for you. Ask them to give you access in Organiser Studio, Team &amp; access.</div>
+              </div>;
             const q = volCheckInSearch.trim().toLowerCase();
             const matches = attendees.filter((a) => !q || a.name.toLowerCase().includes(q) || a.passId.toLowerCase().includes(q));
             return (
@@ -2426,15 +2407,10 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   <button
                     type="button"
                     className="tactile-btn btn-primary"
-                    style={{ padding: '4px 10px', fontSize: 12 }}
-                    onClick={() => {
-                      setAttendees((prev) =>
-                        prev.map((a) => (a.passId === 'PH26-0214' ? { ...a, checkedIn: true, idCardIssued: true } : a))
-                      );
-                      showToast('Scanned Karthik Rao · Checked in & ID issued');
-                    }}
+                    style={{ minHeight: 36, padding: '0 12px', fontSize: 12, borderRadius: 999 }}
+                    onClick={() => setCheckInScanOpen(true)}
                   >
-                    <QrCode size={12} /> Scan QR
+                    <Camera size={13} /> Scan QR
                   </button>
                 </div>
                 <input
@@ -2484,6 +2460,10 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
           })()}
 
           {volChannel === 'accommodation-desk' && (() => {
+            if (!volAccess.stays) return <div className="surface-card" style={{ padding: 14, fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                <strong style={{ color: 'var(--color-text-primary)' }}>Accommodation</strong>
+                <div style={{ marginTop: 4 }}>The organiser hasn't turned this on for you. Ask them to give you access in Organiser Studio, Team &amp; access.</div>
+              </div>;
             const q = volStaySearch.trim().toLowerCase();
             const stayMatches = stays.filter((st) => !q || st.attendeeName.toLowerCase().includes(q) || st.room.toLowerCase().includes(q));
             return (
@@ -2554,17 +2534,19 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                         type="button"
                         className="tactile-btn btn-outline"
                         style={{ padding: '4px 8px', fontSize: 12 }}
+                        disabled={stayPhase(st) === 'Checked out'}
                         onClick={() =>
                           setStays((prev) =>
-                            prev.map((item) =>
-                              item.id === st.id
-                                ? { ...item, status: 'Checked in', room: item.room === 'Unassigned' ? 'Room 210' : item.room }
-                                : item
-                            )
+                            prev.map((item) => {
+                              if (item.id !== st.id) return item;
+                              return stayPhase(item) === 'Checked in'
+                                ? { ...item, checkedOut: true }
+                                : { ...item, status: 'Checked in', checkedOut: false, room: item.room === 'Unassigned' ? 'Room 210' : item.room };
+                            })
                           )
                         }
                       >
-                        {st.status === 'Checked in' ? 'Checked in' : 'Check in'}
+                        {stayPhase(st) === 'Checked in' ? 'Check out' : stayPhase(st) === 'Checked out' ? 'Checked out' : 'Check in'}
                       </button>
                       <button
                         type="button"
@@ -2615,6 +2597,20 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               );
             })}
           </div>
+        </div>
+      );
+    }
+
+    // Programme Editor Tab inside Attendee App (ONLY for volunteers with calendar access)
+    if (activeTab === 'programme' && hasVolunteerRole && volAccess.programme && setSessions) {
+      return (
+        <div key="tab-programme" className={animClass}>
+          <VolunteerProgrammeEditor
+            inline
+            sessions={sessions}
+            setSessions={setSessions}
+            initialDay={selectedDay}
+          />
         </div>
       );
     }
@@ -2670,7 +2666,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                     ['Name', 'Phone', 'Email', 'College', 'Location', 'Notes'],
                     ...contacts.map((c) => [c.name, c.phone, c.email, c.college, c.location, c.notes]),
                   ];
-                  const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+                  const csv = rows.map((r) => r.map(csvCell).join(',')).join('\n');
                   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement('a');
@@ -2705,7 +2701,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
           <div className="surface-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
             <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-text-primary)' }}>My Connect QR</div>
             <div style={{ background: '#ffffff', padding: 14, borderRadius: 18, border: '1px solid var(--color-border-default)' }}>
-              <QrPattern size={160} />
+              <QrPattern size={160} value={`CONNECT:${activeUserEmail}`} />
             </div>
             <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
               {myAttendee?.name ?? MY_PROFILE.name} · {activeUserEmail}
@@ -2724,12 +2720,28 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     }
 
     if (activeTab === 'transport') {
+      const canEditTransport = hasVolunteerRole && Boolean(volAccess.transport) && Boolean(setTransportRoutes);
       return (
         <div key="tab-transport" className={animClass} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>Getting to IIT Hyderabad</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>Getting to IIT Hyderabad</h2>
+            {canEditTransport && (
+              <button
+                type="button"
+                className={`tactile-btn ${editTransport ? 'btn-primary' : 'btn-outline'}`}
+                style={{ minHeight: 34, padding: '0 12px', fontSize: 12, borderRadius: 999, flexShrink: 0 }}
+                onClick={() => setEditTransport((v) => !v)}
+              >
+                <Pencil size={13} /> {editTransport ? 'Done' : 'Edit routes'}
+              </button>
+            )}
+          </div>
           <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '0 0 4px' }}>
             Kandi, Sangareddy · RGIA Airport, Secunderabad &amp; Lingampally routes
           </p>
+          {canEditTransport && editTransport && setTransportRoutes && (
+            <TransportEditor routes={transportRoutes} setRoutes={setTransportRoutes} />
+          )}
           {transportRoutes.map((r) => {
             const isOpen = expandedRoute === r.id;
             return (
@@ -2781,8 +2793,9 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                         </div>
                       ))}
                     </div>
+                    {safeUrl(r.mapsUrl) && (
                     <a
-                      href={r.mapsUrl}
+                      href={safeUrl(r.mapsUrl)}
                       target="_blank"
                       rel="noreferrer"
                       className="tactile-btn btn-primary"
@@ -2790,6 +2803,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                     >
                       Open in Google Maps <ExternalLink size={14} />
                     </a>
+                    )}
                   </div>
                 )}
               </div>
@@ -2800,12 +2814,28 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     }
 
     if (activeTab === 'nearby') {
+      const canEditNearby = hasVolunteerRole && Boolean(volAccess.nearby) && Boolean(setNearbySpots);
       return (
         <div key="tab-nearby" className={animClass} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>Nearby &amp; Refreshments</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>Nearby &amp; Refreshments</h2>
+            {canEditNearby && (
+              <button
+                type="button"
+                className={`tactile-btn ${editNearby ? 'btn-primary' : 'btn-outline'}`}
+                style={{ minHeight: 34, padding: '0 12px', fontSize: 12, borderRadius: 999, flexShrink: 0 }}
+                onClick={() => setEditNearby((v) => !v)}
+              >
+                <Pencil size={13} /> {editNearby ? 'Done' : 'Edit places'}
+              </button>
+            )}
+          </div>
           <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '0 0 4px' }}>
             Curated by conference organisers · Tap to open in Google Maps
           </p>
+          {canEditNearby && editNearby && setNearbySpots && (
+            <NearbyEditor spots={nearbySpots} setSpots={setNearbySpots} />
+          )}
           {nearbySpots.map((s) => (
             <div key={s.id} className="surface-card" style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
               <div
@@ -2828,9 +2858,9 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>{s.subtitle}</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
                   <StatusPill tone={s.tone}>{s.badge}</StatusPill>
-                  {s.mapsUrl && (
+                  {safeUrl(s.mapsUrl) && (
                     <a
-                      href={s.mapsUrl}
+                      href={safeUrl(s.mapsUrl)}
                       target="_blank"
                       rel="noreferrer"
                       style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: 'var(--color-action-primary)', textDecoration: 'none' }}
@@ -2854,10 +2884,10 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       });
 
       const passColors: Record<string, string> = {
-        current: '#0b3a4b',
-        'obs-2025': '#1e3a8a',
-        'ilim-2025': '#134e4a',
-        'npc-2024': '#4c1d95',
+        current: 'linear-gradient(150deg, #0F6F8A 0%, #0B3A4B 52%, #06222D 100%)',
+        'obs-2025': 'linear-gradient(150deg, #2F55C8 0%, #1E3A8A 55%, #101F4D 100%)',
+        'ilim-2025': 'linear-gradient(150deg, #1B7F76 0%, #134E4A 55%, #0A2B29 100%)',
+        'npc-2024': 'linear-gradient(150deg, #6D3FD1 0%, #4C1D95 55%, #2A0F55 100%)',
       };
 
       const walletPasses: {
@@ -2898,23 +2928,25 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       const activeIndex = activeIdxRaw >= 0 ? activeIdxRaw : 0;
       const activePass = walletPasses[activeIndex];
       const selectedAttendedConf = activePass.conf;
-      const cyclePass = (dir: 1 | -1 = 1) => {
+      // Deck rule: the card directly behind the front one always comes forward next,
+      // whichever way the front card is thrown. The thrown card goes to the back.
+      const advancePass = (throwDir: 'left' | 'right' = 'left') => {
         if (walletSlideDir || walletPasses.length <= 1) return;
-        const slide = dir === 1 ? 'left' : 'right';
-        setWalletSlideDir(slide);
+        setWalletSlideDir(throwDir);
         triggerHaptic();
+        const nextId = walletPasses[(activeIndex + 1) % walletPasses.length].id;
         window.setTimeout(() => {
-          const nextIdx = (activeIndex + dir + walletPasses.length) % walletPasses.length;
-          setSelectedWalletPassId(walletPasses[nextIdx].id);
+          setSelectedWalletPassId(nextId);
           setWalletSlideDir(null);
           setWalletDragX(0);
-        }, 210);
+        }, 240);
       };
-      const backPass1Idx = (activeIndex + 1) % walletPasses.length;
-      const backPass2Idx = (activeIndex + 2) % walletPasses.length;
-      const backPass1 = walletPasses.length > 1 ? walletPasses[backPass1Idx] : null;
-      const backPass2 = walletPasses.length > 2 ? walletPasses[backPass2Idx] : null;
-
+      // Reverse: the card at the very back returns to the front.
+      const retreatPass = () => {
+        if (walletSlideDir || walletPasses.length <= 1) return;
+        triggerHaptic();
+        setSelectedWalletPassId(walletPasses[(activeIndex - 1 + walletPasses.length) % walletPasses.length].id);
+      };
       const renderWalletCardBody = (pass: typeof activePass, idx: number) => (
         <>
           <div className="wallet-pass-header">
@@ -2977,7 +3009,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'rgba(255,255,255,0.82)', paddingTop: 2 }}>
             <span>{myAttendee?.name ?? 'Delegate'}</span>
-            <span>← Slide left / right →</span>
+            <span className="wallet-hint">Swipe to switch</span>
           </div>
         </>
       );
@@ -3009,6 +3041,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               className="wallet-stack-stage"
               role="region"
               aria-label={`Active pass ${activePass.name}. Slide left or right to view other passes.`}
+              style={{ paddingTop: Math.min(walletPasses.length - 1, 3) * 38 }}
               onPointerDown={(e) => {
                 walletSwipeStartX.current = e.clientX;
                 setWalletDragX(0);
@@ -3023,60 +3056,50 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 const dx = e.clientX - walletSwipeStartX.current;
                 walletSwipeStartX.current = null;
                 setWalletDragX(0);
-                if (dx < -36) cyclePass(1);
-                else if (dx > 36) cyclePass(-1);
+                if (dx < -36) advancePass('left');
+                else if (dx > 36) advancePass('right');
               }}
               onPointerCancel={() => {
                 walletSwipeStartX.current = null;
                 setWalletDragX(0);
               }}
             >
-              {backPass2 && (
-                <div
-                  key={`b2-${backPass2.id}`}
-                  className="wallet-stack-card is-back-2"
-                  style={{ background: passColors[backPass2.id] ?? '#4c1d95', overflow: 'hidden' }}
-                  aria-hidden="true"
-                >
-                  {renderWalletCardBody(backPass2, backPass2Idx)}
-                </div>
-              )}
-              {backPass1 && (
-                <div
-                  key={`b1-${backPass1.id}`}
-                  className="wallet-stack-card is-back-1"
-                  style={{
-                    background: passColors[backPass1.id] ?? '#1e3a8a',
-                    overflow: 'hidden',
-                    transform: walletSlideDir ? 'translateY(0) scale(1)' : undefined,
-                    zIndex: walletSlideDir ? 3 : 2,
-                    opacity: walletSlideDir ? 1 : undefined,
-                  }}
-                  aria-hidden="true"
-                >
-                  {renderWalletCardBody(backPass1, backPass1Idx)}
-                </div>
-              )}
-
-              <div
-                key={`front-${activePass.id}`}
-                className="wallet-stack-card is-front"
-                style={{
-                  background: passColors[activePass.id] ?? '#1e3a8a',
-                  transform:
-                    walletSlideDir === 'left'
-                      ? 'translateX(-85%) scale(0.9)'
-                      : walletSlideDir === 'right'
-                        ? 'translateX(85%) scale(0.9)'
-                        : `translateX(${walletDragX}px) rotate(${walletDragX * 0.03}deg)`,
-                  opacity: walletSlideDir ? 0 : 1,
-                  zIndex: walletSlideDir ? 1 : 3,
-                  transition: walletDragX !== 0 && !walletSlideDir ? 'none' : 'transform 220ms var(--ease-out), opacity 200ms var(--ease-out)',
-                  cursor: 'grab',
-                }}
-              >
-                {renderWalletCardBody(activePass, activeIndex)}
-              </div>
+              {walletPasses.map((pass, i) => {
+                const depth = (i - activeIndex + walletPasses.length) % walletPasses.length;
+                const isTop = depth === 0;
+                const leaving = isTop && walletSlideDir !== null;
+                const dragging = isTop && walletDragX !== 0 && !walletSlideDir;
+                let transform: string | undefined;
+                if (leaving) {
+                  transform = walletSlideDir === 'left'
+                    ? 'translateX(-64%) rotate(-6deg)'
+                    : 'translateX(64%) rotate(6deg)';
+                } else if (dragging) {
+                  transform = `translateX(${walletDragX}px) rotate(${walletDragX * 0.04}deg)`;
+                }
+                return (
+                  <div
+                    key={pass.id}
+                    className={`wallet-stack-card ${isTop ? 'is-top' : 'is-stacked'}`}
+                    aria-hidden={isTop ? undefined : true}
+                    style={{
+                      background: passColors[pass.id] ?? passColors['obs-2025'],
+                      ['--depth' as string]: Math.min(depth, 3),
+                      ['--drag' as string]: isTop ? walletDragX : 0,
+                      zIndex: leaving ? walletPasses.length + 1 : walletPasses.length - depth,
+                      opacity: depth > 3 ? 0 : 1,
+                      transform,
+                      transition: dragging ? 'none' : undefined,
+                    }}
+                  >
+                    <div className="wallet-peek">
+                      <span className="wallet-peek-name">{pass.name}</span>
+                      <span className="wallet-peek-badge">{pass.badge}</span>
+                    </div>
+                    <div className="wallet-card-body">{renderWalletCardBody(pass, i)}</div>
+                  </div>
+                );
+              })}
             </div>
 
             {/* Scannable QR Strip (shown only for active conference pass, hidden for past events) */}
@@ -3084,7 +3107,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               {activePass.isCurrent && (
                 <>
                   <div style={{ background: '#ffffff', padding: 10, borderRadius: 14, border: '1px solid var(--color-border-default)' }}>
-                    <QrPattern size={108} />
+                    <QrPattern size={108} value={myAttendee?.passId ?? activePass.passCode} />
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', fontWeight: 500 }}>
                     Scan at registration desk · {activePass.passCode}
@@ -3096,7 +3119,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   type="button"
                   className="tactile-btn btn-outline"
                   style={{ minHeight: 40, padding: '0 14px', borderRadius: 999 }}
-                  onClick={() => cyclePass(-1)}
+                  onClick={retreatPass}
                   aria-label="Previous pass"
                 >
                   <ChevronLeft size={16} />
@@ -3124,7 +3147,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   type="button"
                   className="tactile-btn btn-outline"
                   style={{ minHeight: 40, padding: '0 14px', borderRadius: 999 }}
-                  onClick={() => cyclePass(1)}
+                  onClick={() => advancePass('left')}
                   aria-label="Next pass"
                 >
                   <ChevronRight size={16} />
@@ -3273,62 +3296,80 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
           </button>
         )}
 
-        <div className="event-banner" style={{ padding: '12px 14px', gap: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-              <div className="banner-logo-box" style={{ width: 34, height: 34, borderRadius: 10 }}>
-                <PhotonicsMark size={18} />
+        {(() => {
+          const bannerName = inActiveConference ? CONFERENCE_META.name : (personalConfName || 'My Schedule');
+          const yearMatch = bannerName.match(/^(.*\S)\s+(\d{4})$/);
+          return (
+            <header className="event-banner banner-hero" aria-label={bannerName}>
+              <div className="banner-eyebrow">
+                <span>{inActiveConference ? 'Academic conference' : 'Personal schedule'}</span>
+                {!inActiveConference && (
+                  <button type="button" className="banner-link" onClick={() => setUploadSchedOpen(true)}>
+                    <Upload size={12} /> Update to v{personalScheduleVersion + 1}
+                  </button>
+                )}
               </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}>
-                  {inActiveConference ? CONFERENCE_META.name : (personalConfName || 'My Schedule')}
-                </div>
-                <div style={{ fontSize: 12, color: '#cce9ef', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {inActiveConference
-                    ? `${CONFERENCE_META.dates} · ${CONFERENCE_META.venue}`
-                    : `Personal PDF Schedule · v${personalScheduleVersion} (No Transport/Nearby)`}
-                </div>
-              </div>
-            </div>
-            {!inActiveConference && (
-              <button
-                type="button"
-                className="tactile-btn"
-                style={{ background: '#ffffff', color: 'var(--color-bg-brand)', minHeight: 36, padding: '0 12px', fontSize: 12, borderRadius: 999, flexShrink: 0 }}
-                onClick={() => setUploadSchedOpen(true)}
-              >
-                <Upload size={13} /> v{personalScheduleVersion + 1}
-              </button>
-            )}
-          </div>
-          {(hasVolunteerRole || hasExhibitorRole) && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'rgba(255,255,255,0.14)' }}>
-                {DAY_LABELS[selectedDay]}
-              </span>
-              {hasVolunteerRole && (
-                <button
-                  type="button"
-                  className="tactile-btn"
-                  style={{ background: '#25D366', color: '#ffffff', minHeight: 32, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
-                  onClick={() => switchTab('volunteer')}
-                >
-                  Volunteer <ArrowRight size={12} />
-                </button>
+              <h2 className="banner-title">
+                {yearMatch ? (
+                  <>
+                    <span className="sr-only">{bannerName}</span>
+                    <span aria-hidden="true">
+                      {yearMatch[1]} <span className="banner-year">{yearMatch[2]}</span>
+                    </span>
+                  </>
+                ) : (
+                  bannerName
+                )}
+              </h2>
+              {inActiveConference ? (
+                <>
+                  <ul className="banner-facts">
+                    <li><Calendar size={15} strokeWidth={1.8} /> {CONFERENCE_META.dates}</li>
+                    <li><MapPin size={15} strokeWidth={1.8} /> {CONFERENCE_META.venue}</li>
+                  </ul>
+                  <div className="banner-progress">
+                    <div className="banner-steps" role="tablist" aria-label="Conference day">
+                      {([0, 1, 2, 3, 4] as const).map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          role="tab"
+                          aria-selected={d === selectedDay}
+                          aria-label={DAY_LABELS[d]}
+                          className={`banner-step ${d === selectedDay ? 'is-now' : d < selectedDay ? 'is-past' : ''}`}
+                          onClick={() => { triggerHaptic(); setSelectedDay(d); }}
+                        />
+                      ))}
+                    </div>
+                    <div className="banner-dayrow">
+                      <button
+                        type="button"
+                        className="banner-arrow"
+                        aria-label="Previous day"
+                        disabled={selectedDay === 0}
+                        onClick={() => setSelectedDay((d) => Math.max(0, d - 1) as 0 | 1 | 2 | 3 | 4)}
+                      >
+                        <ChevronLeft size={18} />
+                      </button>
+                      <div className="banner-day" aria-live="polite">{DAY_LABELS[selectedDay]}</div>
+                      <button
+                        type="button"
+                        className="banner-arrow"
+                        aria-label="Next day"
+                        disabled={selectedDay === 4}
+                        onClick={() => setSelectedDay((d) => Math.min(4, d + 1) as 0 | 1 | 2 | 3 | 4)}
+                      >
+                        <ChevronRight size={18} />
+                      </button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <p className="banner-meta">Personal PDF schedule · v{personalScheduleVersion}</p>
               )}
-              {hasExhibitorRole && (
-                <button
-                  type="button"
-                  className="tactile-btn"
-                  style={{ background: '#ffffff', color: 'var(--color-bg-brand)', minHeight: 32, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
-                  onClick={() => switchTab('exhibitor')}
-                >
-                  Exhibitor <ArrowRight size={12} />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+            </header>
+          );
+        })()}
 
         {/* Homepage Quick Connect: My QR + Scanner */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -3339,6 +3380,12 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             <Camera size={15} /> Scan QR
           </button>
         </div>
+
+        {roleInvites.some((i) => i.role === 'exhibitor') && (
+          <button type="button" className="tactile-btn btn-outline" style={{ height: 42, fontSize: 13, width: '100%' }} onClick={() => pushRoute({ name: 'exhibition' })}>
+            <MapPin size={15} /> Exhibition &amp; booths
+          </button>
+        )}
 
         {/* Same-day poster notice (compact single row) */}
         {myPoster && (
@@ -3356,53 +3403,8 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
           </button>
         )}
 
-        {/* Schedule Header with Prev/Next Day Arrows + All / Saved Filter */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <button
-              type="button"
-              aria-label="Previous day"
-              disabled={selectedDay === 0}
-              onClick={() => setSelectedDay((d) => Math.max(0, d - 1) as 0 | 1 | 2 | 3 | 4)}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 999,
-                border: '1px solid var(--color-border-default)',
-                background: 'var(--color-bg-surface)',
-                color: 'var(--color-text-primary)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: selectedDay === 0 ? 0.4 : 1,
-              }}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <span style={{ fontSize: 14, fontWeight: 700, padding: '0 4px', whiteSpace: 'nowrap' }}>
-              {['Tue 8 Dec', 'Wed 9 Dec', 'Thu 10 Dec', 'Fri 11 Dec', 'Sat 12 Dec'][selectedDay]}
-            </span>
-            <button
-              type="button"
-              aria-label="Next day"
-              disabled={selectedDay === 4}
-              onClick={() => setSelectedDay((d) => Math.min(4, d + 1) as 0 | 1 | 2 | 3 | 4)}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 999,
-                border: '1px solid var(--color-border-default)',
-                background: 'var(--color-bg-surface)',
-                color: 'var(--color-text-primary)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: selectedDay === 4 ? 0.4 : 1,
-              }}
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
+        {/* All / Saved filter (day is chosen in the banner above) */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
           <div className="ios-segmented" style={{ gridTemplateColumns: '1fr 1fr', width: 144 }}>
             <button
               type="button"
@@ -3502,24 +3504,27 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               padding: '8px 12px',
               borderRadius: 12,
               fontSize: 12,
-              color: myStay.status === 'Ending soon' ? '#dc2626' : 'var(--text-secondary)',
+              color: myStay.status === 'Ending soon' ? 'var(--color-danger)' : 'var(--text-secondary)',
               background: myStay.status === 'Ending soon' ? 'var(--color-danger-tint)' : 'transparent',
             }}
           >
             <span>
               {myStay.status === 'Ending soon' ? 'Stay ending soon · Check room details' : `${myStay.venue} · ${myStay.room}`}
             </span>
-            <ArrowRight size={14} color={myStay.status === 'Ending soon' ? '#dc2626' : '#64748b'} />
+            <ArrowRight size={14} color={myStay.status === 'Ending soon' ? 'var(--color-danger)' : '#64748b'} />
           </button>
         )}
       </div>
     );
   };
 
-  const navItems: { id: TabId; label: string; icon: React.FC<{ size?: number }> }[] = inActiveConference
+  const navItems: { id: TabId; label: string; ariaLabel?: string; icon: React.FC<{ size?: number; strokeWidth?: number }> }[] = inActiveConference
     ? [
         { id: 'today', label: 'Today', icon: Calendar },
         ...(hasVolunteerRole ? [{ id: 'volunteer' as const, label: 'Volunteer', icon: Users }] : []),
+        ...(hasVolunteerRole && volAccess.programme && setSessions
+          ? [{ id: 'programme' as const, label: 'Programme', ariaLabel: 'Edit programme', icon: Pencil }]
+          : []),
         { id: 'transport', label: 'Transport', icon: Bus },
         { id: 'nearby', label: 'Nearby', icon: Coffee },
         { id: 'wallet', label: 'Wallet', icon: WalletIcon },
@@ -3560,12 +3565,22 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
 
         {toast && <div className="toast-banner">{toast}</div>}
 
-        <nav className="bottom-nav" style={{ gridTemplateColumns: `repeat(${navItems.length}, 1fr)` }} aria-label="Attendee navigation">
-          {navItems.map(({ id, label, icon: Icon }) => {
+        <nav
+          className={`bottom-nav${navItems.length >= 6 ? ' is-dense' : ''}`}
+          style={{ gridTemplateColumns: `repeat(${navItems.length}, 1fr)` }}
+          aria-label="Attendee navigation"
+        >
+          {navItems.map(({ id, label, ariaLabel, icon: Icon }) => {
             const isAct = activeTab === id;
             return (
-              <button key={id} type="button" className={`bottom-nav-item ${isAct ? 'is-active' : ''}`} onClick={() => switchTab(id)}>
-                <Icon size={18} />
+              <button
+                key={id}
+                type="button"
+                className={`bottom-nav-item ${isAct ? 'is-active' : ''}`}
+                aria-label={ariaLabel}
+                onClick={() => switchTab(id)}
+              >
+                <Icon size={navItems.length >= 6 ? 18 : 20} strokeWidth={isAct ? 2 : 1.6} />
                 <span>{label}</span>
               </button>
             );
@@ -3604,6 +3619,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <select
+                  aria-label="Your role"
                   value={draftConf.role}
                   onChange={(e) => setDraftConf({ ...draftConf, role: e.target.value as AttendedConference['role'] })}
                   style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
@@ -3613,6 +3629,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   <option value="Workshop Lead">Workshop Lead</option>
                 </select>
                 <select
+                  aria-label="Presentation type"
                   value={draftConf.presentationType}
                   onChange={(e) =>
                     setDraftConf({
@@ -3765,77 +3782,30 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
         )}
 
         {qrScannerOpen && (
-          <div className="modal-backdrop" onClick={() => setQrScannerOpen(false)}>
-            <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ gap: 14 }}>
-              <div className="ds-sheet-grabber" />
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 18 }}>Scan QR Code</h3>
-                <button
-                  type="button"
-                  className="tactile-btn btn-outline"
-                  style={{ minHeight: 36, padding: '0 12px', fontSize: 12, borderRadius: 999 }}
-                  onClick={() => setQrScannerOpen(false)}
-                >
-                  Close
-                </button>
-              </div>
-
-              {qrScanError ? (
-                <div
-                  style={{
-                    padding: 16,
-                    borderRadius: 16,
-                    background: 'var(--color-warning-tint)',
-                    color: 'var(--color-warning)',
-                    fontSize: 13,
-                    lineHeight: 1.45,
-                  }}
-                >
-                  {qrScanError}
-                </div>
-              ) : (
-                <div
-                  style={{
-                    position: 'relative',
-                    width: '100%',
-                    aspectRatio: '1 / 1',
-                    borderRadius: 18,
-                    overflow: 'hidden',
-                    background: '#0F1B26',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <video
-                    ref={qrVideoRef}
-                    playsInline
-                    muted
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      position: 'absolute',
-                      width: '66%',
-                      height: '66%',
-                      border: '2.5px solid #38B2CE',
-                      borderRadius: 20,
-                      boxShadow: '0 0 0 999px rgba(15, 27, 38, 0.42)',
-                    }}
-                  />
-                </div>
-              )}
-
-              <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', textAlign: 'center' }}>
-                Point your camera at an attendee&apos;s Connect QR or conference pass.
-              </div>
-
+          <QrScanner
+            title="Scan QR Code"
+            hint="Point your camera at an attendee's Connect QR or conference pass."
+            manualPlaceholder="Type a name or e-mail"
+            onClose={() => setQrScannerOpen(false)}
+            onResult={(raw) => {
+              setQrScannerOpen(false);
+              const email = raw.match(/[^\s:]+@[^\s]+/)?.[0] ?? '';
+              setNewContact((prev) => ({
+                ...prev,
+                name: email ? email.split('@')[0] : raw.slice(0, 40),
+                email: email || prev.email,
+                notes: `Scanned QR: ${raw}`,
+              }));
+              setAddContactOpen(true);
+              triggerHaptic();
+              showToast('QR code scanned');
+            }}
+            footer={
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   type="button"
                   className="tactile-btn btn-outline"
-                  style={{ flex: 1, minHeight: 44, borderRadius: 999 }}
+                  style={{ flex: 1, minHeight: 44 }}
                   onClick={() => {
                     setQrScannerOpen(false);
                     setAddContactOpen(true);
@@ -3845,19 +3815,38 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 </button>
                 <button
                   type="button"
-                  className="tactile-btn btn-primary"
-                  style={{ flex: 1, minHeight: 44, borderRadius: 999 }}
+                  className="tactile-btn btn-tonal"
+                  style={{ flex: 1, minHeight: 44 }}
                   onClick={() => {
                     setQrScannerOpen(false);
                     simulateQrScan();
                     setAddContactOpen(true);
                   }}
                 >
-                  <QrCode size={15} /> Simulate Scan
+                  <QrCode size={15} /> Demo Scan
                 </button>
               </div>
-            </div>
-          </div>
+            }
+          />
+        )}
+
+        {checkInScanOpen && (
+          <QrScanner
+            title="Scan attendee pass"
+            hint="Scan the QR on the attendee's pass to check them in and issue their ID card."
+            onClose={() => setCheckInScanOpen(false)}
+            onResult={(raw) => {
+              const hit = matchAttendee(raw, attendees);
+              setCheckInScanOpen(false);
+              if (!hit) {
+                showToast(`No attendee found for "${raw.slice(0, 28)}"`);
+                return;
+              }
+              setAttendees((prev) => prev.map((a) => (a.id === hit.id ? { ...a, checkedIn: true, idCardIssued: true } : a)));
+              triggerHaptic();
+              showToast(`${hit.name} · Checked in & ID issued`);
+            }}
+          />
         )}
 
         {addContactOpen && (
