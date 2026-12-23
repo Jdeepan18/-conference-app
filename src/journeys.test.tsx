@@ -12,6 +12,7 @@ const openAs = (email: string) => {
 describe('critical journeys', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.location.hash = '';
   });
 
   it('gives a volunteer the Edit programme tool only when the organiser allows it', () => {
@@ -66,6 +67,7 @@ describe('upload and keyboard safety', () => {
   });
 
   it('closes an open dialog with Escape', async () => {
+    window.location.hash = '';
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
     fireEvent.click(screen.getAllByRole('button', { name: /^Scan/i })[0]);

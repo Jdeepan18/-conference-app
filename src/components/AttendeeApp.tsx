@@ -47,6 +47,7 @@ import {
   AttendedConference,
   AttendeeRecord,
   CAMPUS_VENUES,
+  type CampusVenue,
   CONFERENCE_META,
   CONFERENCES_LIST,
   ConferenceSession,
@@ -77,6 +78,7 @@ import { VolunteerProgrammeEditor } from './VolunteerProgrammeEditor';
 import { TransportEditor } from './TransportEditor';
 import { NearbyEditor } from './NearbyEditor';
 import { ExhibitionMapView } from './ExhibitionMapView';
+import { parseScheduleText, type ParsedScheduleResult } from '../utils/pdfScheduleParser';
 import { QrScanner } from './LazyQrScanner';
 
 interface AttendeeAppProps {
@@ -94,6 +96,7 @@ interface AttendeeAppProps {
   setTransportRoutes?: React.Dispatch<React.SetStateAction<TransportRoute[]>>;
   nearbySpots: NearbySpot[];
   setNearbySpots?: React.Dispatch<React.SetStateAction<NearbySpot[]>>;
+  venues?: CampusVenue[];
   roleInvites: RoleInvite[];
   setRoleInvites: React.Dispatch<React.SetStateAction<RoleInvite[]>>;
   volunteerShifts: VolunteerShift[];
@@ -129,6 +132,14 @@ const triggerHaptic = () => {
   cap?.Plugins?.Haptics?.impact?.({ style: 'LIGHT' });
 };
 
+const calcDurationMins = (start: string, end: string) => {
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  if ([sh, sm, eh, em].some(Number.isNaN)) return null;
+  const diff = eh * 60 + em - (sh * 60 + sm);
+  return diff > 0 ? diff : null;
+};
+
 const groupByTimeSlot = (sessions: ConferenceSession[]) => {
   const groups: { timeKey: string; start: string; end: string; items: ConferenceSession[] }[] = [];
   for (const s of sessions) {
@@ -154,6 +165,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   setTransportRoutes,
   nearbySpots,
   setNearbySpots,
+  venues = CAMPUS_VENUES,
   roleInvites,
   setSessions,
   idCardAccess = 'everyone',
@@ -205,6 +217,21 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     return {};
   });
   const [reminders, setReminders] = useState<Record<string, boolean>>({});
+  const [sessionNotes, setSessionNotes] = useState<Record<string, string>>(() => {
+    try {
+      const raw = window.localStorage.getItem('ph26_session_notes_v1');
+      if (raw) return JSON.parse(raw) as Record<string, string>;
+    } catch {
+      // Ignore storage errors
+    }
+    return {};
+  });
+  const [ttDay, setTtDay] = useState<'all' | 0 | 1 | 2 | 3 | 4>('all');
+  const [ttSearch, setTtSearch] = useState('');
+  const [ttType, setTtType] = useState('All');
+  const [ttRoom, setTtRoom] = useState('');
+  const [ttSpeaker, setTtSpeaker] = useState('');
+  const [ttFavOnly, setTtFavOnly] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [formatFilter, setFormatFilter] = useState<'All' | 'In person' | 'Online'>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -235,10 +262,21 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     }
     return [];
   });
+  const [personalPosters, setPersonalPosters] = useState<PosterItem[]>(() => {
+    try {
+      const raw = window.localStorage.getItem('ph26_personal_posters_v1');
+      if (raw) return JSON.parse(raw) as PosterItem[];
+    } catch {
+      // Ignore storage errors
+    }
+    return [];
+  });
+  const [uploadPreview, setUploadPreview] = useState<ParsedScheduleResult | null>(null);
   const [uploadSchedOpen, setUploadSchedOpen] = useState(false);
+  const [isDraggingSchedule, setIsDraggingSchedule] = useState(false);
   const [uploadSchedName, setUploadSchedName] = useState('IEEE Photonics Workshop 2026');
   const [uploadSchedText, setUploadSchedText] = useState(
-    '09:00-10:00 | Opening Keynote: Silicon Photonics | Hall A | Prof. Rao\n10:30-11:30 | Ultrafast Fiber Lasers | Room 201 | Dr. Mehta\n14:00-15:30 | Poster & Networking Session | Foyer'
+    'Day 1 · 10 Dec 2026\n09:00-10:00 | Opening Keynote: Silicon Photonics | Auditorium 1 | Prof. Rao | Moderator: Dr. Iyer\n10:30-11:30 | Ultrafast Fiber Lasers | Room 201 | Dr. Mehta | Chair: Prof. Nair\n14:00-15:30 | Poster & Networking Session | Poster Hall\nP-01 | Speckle Reduction in OCT — Asha Raman (IIT Madras)\nP-02 | Tunable Fiber Bragg Gratings — Rohan Das (IISc)'
   );
   const [draftConfReg, setDraftConfReg] = useState({
     name: '',
@@ -426,53 +464,43 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     }
   }, [starredIds]);
 
-  const parseAndApplyPersonalSchedule = (raw: string, title: string) => {
-    const lines = raw
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
-    const parsed: ConferenceSession[] = lines.map((line, idx) => {
-      const parts = (line.includes('|') ? line.split('|') : line.split(',')).map((p) => p.trim());
-      const timeRange = parts[0] || '09:00-10:00';
-      const [start = '09:00', end = '10:00'] = timeRange.split(/[-–]/).map((t) => t.trim());
-      const sessionTitle = parts[1] || line.slice(0, 60);
-      const venue = parts[2] || 'Main Hall';
-      const speaker = parts[3] || undefined;
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('ph26_session_notes_v1', JSON.stringify(sessionNotes));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [sessionNotes]);
 
+  useEffect(() => {
+    if (!uploadSchedOpen) return;
+    setUploadPreview(parseScheduleText(uploadSchedText, selectedDay));
+  }, [uploadSchedOpen, uploadSchedText, selectedDay]);
+
+  const parseAndApplyPersonalSchedule = (raw: string, title: string) => {
+    const result = parseScheduleText(raw, selectedDay);
+    const parsed: ConferenceSession[] = result.sessions.map((s) => {
       const prevMatch = personalSessions.find(
-        (ps) => ps.title.toLowerCase() === sessionTitle.toLowerCase()
+        (ps) => ps.title.toLowerCase() === s.title.toLowerCase()
       );
       const changed =
-        prevMatch && (prevMatch.start !== start || prevMatch.end !== end || prevMatch.venue !== venue);
+        prevMatch && (prevMatch.start !== s.start || prevMatch.end !== s.end || prevMatch.venue !== s.venue);
 
       return {
-        id: `pers-${idx}-${sessionTitle.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 12)}`,
-        indexLabel: `${idx + 1}`,
-        day: selectedDay,
-        start,
-        end,
-        title: sessionTitle,
-        venue,
-        speaker,
-        category: sessionTitle.toLowerCase().includes('keynote')
-          ? 'keynote'
-          : sessionTitle.toLowerCase().includes('poster')
-            ? 'poster'
-            : 'talk',
-        accentColor: changed ? '#9A4A06' : '#0A6C86',
-        summary: speaker ? `Speaker: ${speaker}` : 'Personal uploaded schedule session.',
+        ...s,
+        accentColor: changed ? '#9A4A06' : s.accentColor,
         venueChanged: changed
           ? {
-              newVenue: `${venue} (${start}–${end})`,
+              newVenue: `${s.venue} (${s.start}–${s.end})`,
               oldVenue: `${prevMatch.venue} (${prevMatch.start}–${prevMatch.end})`,
-              note: `Updated in v${personalScheduleVersion + 1}: moved from ${prevMatch.venue} (${prevMatch.start}–${prevMatch.end}) to ${venue} (${start}–${end}).`,
+              note: `Updated in v${personalScheduleVersion + 1}: moved from ${prevMatch.venue} (${prevMatch.start}–${prevMatch.end}) to ${s.venue} (${s.start}–${s.end}).`,
             }
           : undefined,
       };
     });
 
     if (parsed.length === 0) {
-      showToast('No schedule lines found. Use: HH:MM-HH:MM | Title | Venue | Speaker');
+      showToast('No schedule lines found. Use: HH:MM-HH:MM | Title | Venue | Speaker | Chair');
       return;
     }
 
@@ -482,29 +510,46 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     setPersonalConfName(cleanName);
     setPersonalScheduleVersion(nextVer);
     setPersonalSessions(parsed);
+    setPersonalPosters(result.posters);
     try {
       window.localStorage.setItem('ph26_personal_conf_name', cleanName);
       window.localStorage.setItem('ph26_personal_sched_ver', String(nextVer));
       window.localStorage.setItem('ph26_personal_sessions_v1', JSON.stringify(parsed));
+      window.localStorage.setItem('ph26_personal_posters_v1', JSON.stringify(result.posters));
     } catch {
       // Ignore storage errors
     }
     setUploadSchedOpen(false);
     triggerHaptic();
     switchTab('today');
+    const bits = [
+      `${parsed.length} session(s)`,
+      result.stats.venueCount > 0 ? `${result.stats.venueCount} venue(s)` : '',
+      result.stats.chairsDetected > 0 ? `${result.stats.chairsDetected} chair(s)` : '',
+      result.posters.length > 0 ? `${result.posters.length} poster(s)` : '',
+      updatedCount > 0 ? `${updatedCount} changed` : '',
+    ].filter(Boolean);
     showToast(
       nextVer === 1
-        ? `Schedule v1 loaded (${parsed.length} sessions)`
-        : `Updated to Schedule v${nextVer}${updatedCount > 0 ? ` · ${updatedCount} session(s) changed` : ''}`
+        ? `Schedule v1 loaded · ${bits.join(', ')}`
+        : `Updated to Schedule v${nextVer} · ${bits.join(', ')}`
     );
   };
 
-  const handlePersonalPdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const processPersonalScheduleFile = async (file: File) => {
     if (file.size > MAX_PDF_BYTES) {
       showToast('That file is larger than 15 MB.');
-      e.target.value = '';
+      return;
+    }
+    const lower = file.name.toLowerCase();
+    if (
+      !lower.endsWith('.pdf') &&
+      !lower.endsWith('.csv') &&
+      !lower.endsWith('.txt') &&
+      file.type !== 'application/pdf' &&
+      !file.type.startsWith('text/')
+    ) {
+      showToast('Please drop a PDF, CSV, or TXT schedule file.');
       return;
     }
     try {
@@ -520,7 +565,23 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     } catch {
       showToast(`Could not parse ${file.name}. Try CSV/text or paste rows below.`);
     }
+  };
+
+  const handlePersonalPdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await processPersonalScheduleFile(file);
     e.target.value = '';
+  };
+
+  const handleScheduleDrop = (e: React.DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingSchedule(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void processPersonalScheduleFile(file);
+    }
   };
 
   const toggleStar = (session: ConferenceSession) => {
@@ -1155,10 +1216,27 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     }
 
     if (current.name === 'full-timetable') {
-      const daySessions = sessions.filter((s) => s.day === selectedDay);
-      const grouped = groupByTimeSlot(daySessions);
+      const typeOptions = ['All', ...Array.from(new Set(sessions.map((s) => s.track || s.category || 'Session')))];
+      const q = ttSearch.trim().toLowerCase();
+      const qRoom = ttRoom.trim().toLowerCase();
+      const qSpeaker = ttSpeaker.trim().toLowerCase();
+      const filteredSessions = sessions.filter((s) => {
+        if (ttDay !== 'all' && s.day !== ttDay) return false;
+        if (ttType !== 'All' && (s.track || s.category || 'Session') !== ttType) return false;
+        if (ttFavOnly && !starredIds[s.id]) return false;
+        if (qRoom && !s.venue.toLowerCase().includes(qRoom)) return false;
+        if (qSpeaker && !(s.speaker ?? '').toLowerCase().includes(qSpeaker)) return false;
+        if (q) {
+          const hay = `${s.title} ${s.speaker ?? ''} ${s.track ?? ''} ${s.venue} ${s.summary}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      const hasFilters = ttDay !== 'all' || ttSearch || ttType !== 'All' || ttRoom || ttSpeaker || ttFavOnly;
+      const favCount = sessions.filter((s) => starredIds[s.id]).length;
+
       return (
-        <div key="full-timetable" className={animClass} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div key="full-timetable" className={animClass} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="event-banner">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div className="banner-logo-box"><PhotonicsMark size={24} /></div>
@@ -1170,42 +1248,242 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-full)', padding: 4 }}>
-            {([0, 1, 2, 3, 4] as const).map((d) => {
-              const active = selectedDay === d;
+          {/* ConfServ-inspired Day pills */}
+          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+            {(['all', 0, 1, 2, 3, 4] as const).map((d) => {
+              const active = ttDay === d;
               return (
                 <button
-                  key={d}
+                  key={String(d)}
                   type="button"
-                  onClick={() => { triggerHaptic(); setSelectedDay(d); }}
+                  onClick={() => { triggerHaptic(); setTtDay(d); }}
                   style={{
-                    padding: '7px 4px',
+                    padding: '7px 12px',
                     borderRadius: 'var(--radius-full)',
                     fontSize: 12,
                     fontWeight: active ? 600 : 500,
-                    background: active ? 'var(--color-bg-brand)' : 'transparent',
-                    color: active ? '#ffffff' : 'var(--text-secondary)',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    border: active ? '1px solid var(--color-action-primary)' : '1px solid var(--color-border-default)',
+                    background: active ? 'var(--color-action-primary)' : 'var(--color-bg-surface)',
+                    color: active ? '#ffffff' : 'var(--color-text-secondary)',
                   }}
                 >
-                  Day {d}
+                  {d === 'all' ? 'All days' : DAY_LABELS[d].split('·')[0].trim()}
                 </button>
               );
             })}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-bg-brand)' }}>{DAY_LABELS[selectedDay]}</span>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{daySessions.length} sessions · IST</span>
+          {/* ConfServ-inspired 2-row filter card */}
+          <div className="surface-card" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ position: 'relative' }}>
+              <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-tertiary)' }} />
+              <input
+                type="search"
+                aria-label="Search schedule"
+                placeholder="Search title, track, presenter, or room…"
+                value={ttSearch}
+                onChange={(e) => setTtSearch(e.target.value)}
+                className="ds-input"
+                style={{ width: '100%', paddingLeft: 32, minHeight: 38, fontSize: 13 }}
+              />
             </div>
-            {grouped.map(renderTimeSlotGroup)}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              <input
+                type="text"
+                aria-label="Filter by speaker"
+                placeholder="Speaker…"
+                value={ttSpeaker}
+                onChange={(e) => setTtSpeaker(e.target.value)}
+                className="ds-input"
+                style={{ minHeight: 36, fontSize: 12, padding: '0 10px' }}
+              />
+              <input
+                type="text"
+                aria-label="Filter by room"
+                placeholder="Room / venue…"
+                value={ttRoom}
+                onChange={(e) => setTtRoom(e.target.value)}
+                className="ds-input"
+                style={{ minHeight: 36, fontSize: 12, padding: '0 10px' }}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <select
+                aria-label="Filter by event type"
+                value={ttType}
+                onChange={(e) => setTtType(e.target.value)}
+                className="ds-input"
+                style={{ flex: 1, minWidth: 120, minHeight: 36, fontSize: 12, padding: '0 8px' }}
+              >
+                {typeOptions.map((t) => (
+                  <option key={t} value={t}>{t === 'All' ? 'All Event Types' : t}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={`tactile-btn ${ttFavOnly ? 'btn-primary' : 'btn-outline'}`}
+                style={{ minHeight: 36, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
+                onClick={() => setTtFavOnly((v) => !v)}
+              >
+                <Star size={13} fill={ttFavOnly ? '#ffffff' : 'none'} /> Saved ({favCount})
+              </button>
+              {hasFilters && (
+                <button
+                  type="button"
+                  className="tactile-btn btn-outline"
+                  style={{ minHeight: 36, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
+                  onClick={() => {
+                    setTtDay('all');
+                    setTtSearch('');
+                    setTtType('All');
+                    setTtRoom('');
+                    setTtSpeaker('');
+                    setTtFavOnly(false);
+                  }}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary)' }}>
+              {ttDay === 'all' ? 'All conference days' : DAY_LABELS[ttDay]}
+            </span>
+            <StatusPill tone="blue">{filteredSessions.length} {filteredSessions.length === 1 ? 'session' : 'sessions'}</StatusPill>
+          </div>
+
+          {filteredSessions.length === 0 ? (
+            <div className="surface-card" style={{ padding: 16, textAlign: 'center', fontSize: 13, color: 'var(--color-text-secondary)' }}>
+              No sessions match your filters. Try clearing one or tapping Reset.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {filteredSessions.map((s) => {
+                const dur = calcDurationMins(s.start, s.end);
+                const isSaved = !!starredIds[s.id];
+                const hasNote = Boolean(sessionNotes[s.id]?.trim());
+                const isPoster = s.category === 'poster';
+                return (
+                  <div
+                    key={s.id}
+                    className="surface-card"
+                    style={{
+                      padding: 12,
+                      borderLeft: `4px solid ${s.accentColor || 'var(--color-action-primary)'}`,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8,
+                    }}
+                  >
+                    {/* Top row: time + duration + event type */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+                          {s.start}–{s.end}
+                        </span>
+                        {dur && (
+                          <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 7px', borderRadius: 999, border: '1px solid var(--color-border-default)', color: 'var(--color-text-secondary)' }}>
+                            {dur} min
+                          </span>
+                        )}
+                      </div>
+                      <StatusPill tone="neutral">{s.track ?? s.category}</StatusPill>
+                    </div>
+
+                    {/* Title & speaker */}
+                    <button
+                      type="button"
+                      onClick={() => pushRoute({ name: 'session', sessionId: s.id })}
+                      style={{ textAlign: 'left', padding: 0, display: 'flex', flexDirection: 'column', gap: 3 }}
+                    >
+                      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.3 }}>
+                        {s.title}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <MapPin size={12} style={{ color: 'var(--color-danger)', flexShrink: 0 }} />
+                        <span>{s.venue} · {DAY_LABELS[s.day].split('·')[0].trim()}</span>
+                      </div>
+                      {s.speaker && (
+                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 1 }}>
+                          <strong style={{ color: 'var(--color-text-primary)' }}>Presenter:</strong> {s.speaker}
+                        </div>
+                      )}
+                      {s.chair && (
+                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                          <strong style={{ color: 'var(--color-text-primary)' }}>Chair:</strong> {s.chair}
+                        </div>
+                      )}
+                    </button>
+
+                    {/* Inline poster preview for poster sessions */}
+                    {isPoster && (inActiveConference ? posters : personalPosters).length > 0 && (() => {
+                      const activePosters = inActiveConference ? posters : personalPosters;
+                      return (
+                      <div style={{ background: 'var(--color-bg-page)', borderRadius: 10, padding: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)' }}>
+                          Poster Topics ({activePosters.length} scheduled)
+                        </div>
+                        {activePosters.slice(0, 4).map((p) => (
+                          <div key={p.id} style={{ fontSize: 12, color: 'var(--color-text-primary)', lineHeight: 1.3 }}>
+                            <strong>{p.board.split('(')[0].trim()}:</strong> {p.title}
+                            <span style={{ color: 'var(--color-text-secondary)' }}> — {p.presenter} ({p.college})</span>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => pushRoute({ name: 'session', sessionId: s.id })}
+                          style={{ alignSelf: 'flex-start', fontSize: 12, fontWeight: 600, color: 'var(--color-action-primary)', padding: '2px 0' }}
+                        >
+                          View all {activePosters.length} posters →
+                        </button>
+                      </div>
+                      );
+                    })()}
+
+                    {/* Action buttons: Details, Favorite, Notes */}
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingTop: 2 }}>
+                      <button
+                        type="button"
+                        className="tactile-btn btn-outline"
+                        style={{ minHeight: 32, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
+                        onClick={() => pushRoute({ name: 'session', sessionId: s.id })}
+                      >
+                        Details
+                      </button>
+                      <button
+                        type="button"
+                        className={`tactile-btn ${isSaved ? 'btn-tonal' : 'btn-outline'}`}
+                        style={{ minHeight: 32, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
+                        onClick={() => toggleStar(s)}
+                      >
+                        <Star size={12} fill={isSaved ? '#eab308' : 'none'} color={isSaved ? '#ca8a04' : 'currentColor'} />
+                        {isSaved ? 'Saved' : 'Favorite'}
+                      </button>
+                      <button
+                        type="button"
+                        className={`tactile-btn ${hasNote ? 'btn-tonal' : 'btn-outline'}`}
+                        style={{ minHeight: 32, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
+                        onClick={() => pushRoute({ name: 'session', sessionId: s.id })}
+                      >
+                        <FileText size={12} /> {hasNote ? 'Notes (saved)' : 'Notes'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       );
     }
 
     if (current.name === 'session') {
-      const session = sessions.find((s) => s.id === current.sessionId) ?? sessions[0];
+      const sessionSource = inActiveConference ? sessions : personalSessions;
+      const session = sessionSource.find((s) => s.id === current.sessionId) ?? sessions.find((s) => s.id === current.sessionId) ?? sessionSource[0] ?? sessions[0];
       const hasReminder = !!reminders[session.id];
       const isStarred = !!starredIds[session.id];
       return (
@@ -1233,6 +1511,34 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               <div>
                 <div style={{ fontSize: 12, color: '#a5f3fc', fontWeight: 600 }}>LOCATION</div>
                 <div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{session.venue}</div>
+                {(() => {
+                  const customUrl = session.venueMapsUrl ? safeUrl(session.venueMapsUrl) : '';
+                  const matchedVenue = venues.find((v) =>
+                    session.venue.toLowerCase().includes(v.name.toLowerCase().replace(/\s*\(main\)/i, ''))
+                  );
+                  const url = matchedVenue
+                    ? safeUrl(matchedVenue.mapsUrl)
+                    : customUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${session.venue}, IIT Hyderabad Convention Center, Kandi, Telangana`)}`;
+                  return url ? (
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        marginTop: 6,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: '#a5f3fc',
+                        textDecoration: 'underline',
+                      }}
+                    >
+                      <MapPin size={12} /> Google Maps <ExternalLink size={11} />
+                    </a>
+                  ) : null;
+                })()}
               </div>
             </div>
           </div>
@@ -1274,8 +1580,32 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--text-secondary)', margin: 0 }}>{session.summary}</p>
           </div>
 
+          {session.chair && (
+            <div className="surface-card" style={{ padding: 16 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: '0.04em' }}>SESSION CHAIR</div>
+              <div style={{ fontSize: 14, fontWeight: 600, marginTop: 4 }}>{session.chair}</div>
+              {session.chairEmail && (
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{session.chairEmail}</div>
+              )}
+            </div>
+          )}
+
+          <div className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ fontSize: 14, fontWeight: 600 }}>Personal notes</div>
+            <textarea
+              rows={3}
+              aria-label="Personal notes for this session"
+              placeholder="Write key takeaways, questions, or contacts from this session…"
+              value={sessionNotes[session.id] ?? ''}
+              onChange={(e) => setSessionNotes((prev) => ({ ...prev, [session.id]: e.target.value }))}
+              className="ds-input"
+              style={{ width: '100%', padding: '10px 12px', fontSize: 13, resize: 'vertical' }}
+            />
+          </div>
+
           {session.category === 'poster' && (() => {
-            const starredTopics = sessions
+            const activePosters = inActiveConference ? posters : personalPosters;
+            const starredTopics = (inActiveConference ? sessions : personalSessions)
               .filter((s) => starredIds[s.id])
               .flatMap((s) => `${s.title} ${s.track ?? ''}`.toLowerCase().split(/\W+/))
               .filter((w) => w.length >= 4);
@@ -1286,9 +1616,9 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               return starredTopics.some((kw) => text.includes(kw));
             };
 
-            const tracks = ['All', 'Relevant', ...Array.from(new Set(posters.map((p) => p.track || 'General')))];
+            const tracks = ['All', 'Relevant', ...Array.from(new Set(activePosters.map((p) => p.track || 'General')))];
             const q = posterSearch.trim().toLowerCase();
-            const filtered = posters.filter((p) => {
+            const filtered = activePosters.filter((p) => {
               const matchesTrack =
                 posterTrackFilter === 'All'
                   ? true
@@ -1311,7 +1641,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             return (
               <div className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700 }}>Poster Catalogue ({filtered.length} of {posters.length})</div>
+                  <div style={{ fontSize: 14, fontWeight: 700 }}>Poster Catalogue ({filtered.length} of {activePosters.length})</div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--color-bg-page)', border: '1px solid var(--color-border-default)', borderRadius: 12, padding: '0 10px', minHeight: 40 }}>
@@ -1541,16 +1871,35 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       return (
         <div key="venues" className={animClass} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>Campus locations</h2>
-          {CAMPUS_VENUES.map((v) => (
-            <div key={v.id} className="schedule-card" style={{ cursor: 'default' }}>
-              <span className="accent-bar" style={{ background: '#0b3a4b' }} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{v.name}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{v.building}</div>
+          <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '0 0 2px' }}>
+            Tap any venue to open its pinned location in Google Maps.
+          </p>
+          {venues.map((v) => {
+            const url = safeUrl(v.mapsUrl);
+            return (
+              <div key={v.id} className="schedule-card" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+                <span className="accent-bar" style={{ background: '#0b3a4b' }} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{v.name}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{v.building}</div>
+                  </div>
+                  <StatusPill tone={v.tone}>{v.status}</StatusPill>
+                </div>
+                {url && (
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="tactile-btn btn-outline"
+                    style={{ minHeight: 36, fontSize: 12, borderRadius: 999, textDecoration: 'none', justifyContent: 'center', gap: 6 }}
+                  >
+                    <MapPin size={13} /> Open in Google Maps <ExternalLink size={12} />
+                  </a>
+                )}
               </div>
-              <StatusPill tone={v.tone}>{v.status}</StatusPill>
-            </div>
-          ))}
+            );
+          })}
         </div>
       );
     }
@@ -1571,7 +1920,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               style={{ minHeight: 44, padding: '0 14px', fontSize: 13 }}
               onClick={() => setRegisterConfOpen((v) => !v)}
             >
-              <Plus size={15} /> {registerConfOpen ? 'Close form' : 'Register Conference'}
+              <Plus size={15} /> {registerConfOpen ? 'Close form' : 'Create Your Conference'}
             </button>
           </div>
 
@@ -1608,7 +1957,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}
             >
               <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                Register Conference · Convener Details
+                Create Your Conference · Convener Details
               </div>
               <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
                 Submit convener details for Admin verification. Once verified, you unlock the Organiser Studio.
@@ -2609,6 +2958,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             inline
             sessions={sessions}
             setSessions={setSessions}
+            venues={venues}
             initialDay={selectedDay}
           />
         </div>
@@ -3732,18 +4082,55 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 onChange={(e) => setUploadSchedName(e.target.value)}
                 style={{ minHeight: 44, padding: '0 12px', borderRadius: 12, border: '1px solid var(--color-border-default)', background: 'var(--color-bg-surface)', fontSize: 13 }}
               />
+              <label
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (!isDraggingSchedule) setIsDraggingSchedule(true);
+                }}
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDraggingSchedule(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (e.currentTarget === e.target) setIsDraggingSchedule(false);
+                }}
+                onDrop={handleScheduleDrop}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 4,
+                  padding: '18px 14px',
+                  borderRadius: 14,
+                  border: `2px dashed ${isDraggingSchedule ? 'var(--color-action-primary)' : 'var(--color-border-default)'}`,
+                  background: isDraggingSchedule ? 'var(--color-action-primary-tint)' : 'var(--color-bg-page)',
+                  cursor: 'pointer',
+                  textAlign: 'center',
+                  transition: 'border-color 140ms ease, background 140ms ease',
+                }}
+              >
+                <Upload size={18} color={isDraggingSchedule ? 'var(--color-action-primary)' : 'var(--color-text-secondary)'} />
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                  {isDraggingSchedule ? 'Drop your schedule file here' : 'Drag & drop PDF, CSV, or TXT'}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                  or click to browse (max 15 MB)
+                </div>
+                <input type="file" accept=".pdf,.csv,.txt" style={{ display: 'none' }} onChange={handlePersonalPdfUpload} />
+              </label>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <label className="tactile-btn btn-outline" style={{ minHeight: 36, padding: '0 12px', fontSize: 12, borderRadius: 999, cursor: 'pointer' }}>
-                  <Upload size={13} /> Choose PDF / CSV
-                  <input type="file" accept=".pdf,.csv,.txt" style={{ display: 'none' }} onChange={handlePersonalPdfUpload} />
-                </label>
                 <button
                   type="button"
                   className="tactile-btn btn-outline"
                   style={{ minHeight: 36, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
                   onClick={() =>
                     setUploadSchedText(
-                      '09:00-10:00 | Opening Keynote: Silicon Photonics | Hall A | Prof. Rao\n10:30-11:30 | Ultrafast Fiber Lasers | Room 201 | Dr. Mehta\n14:00-15:30 | Poster & Networking Session | Foyer'
+                      'Day 1 · 10 Dec 2026\n09:00-10:00 | Opening Keynote: Silicon Photonics | Auditorium 1 | Prof. Rao | Moderator: Dr. Iyer\n10:30-11:30 | Ultrafast Fiber Lasers | Room 201 | Dr. Mehta | Chair: Prof. Nair\n14:00-15:30 | Poster & Networking Session | Poster Hall\nP-01 | Speckle Reduction in OCT — Asha Raman (IIT Madras)\nP-02 | Tunable Fiber Bragg Gratings — Rohan Das (IISc)'
                     )
                   }
                 >
@@ -3755,7 +4142,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   style={{ minHeight: 36, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
                   onClick={() =>
                     setUploadSchedText(
-                      '09:00-10:00 | Opening Keynote: Silicon Photonics | Hall A | Prof. Rao\n11:00-12:00 | Ultrafast Fiber Lasers | Main Auditorium B | Dr. Mehta\n14:00-15:30 | Poster & Networking Session | Foyer\n16:00-17:00 | Quantum Photonics Panel | Seminar Hall 1 | Dr. Sen'
+                      'Day 1 · 10 Dec 2026\n09:00-10:00 | Opening Keynote: Silicon Photonics | Auditorium 1 | Prof. Rao | Moderator: Dr. Iyer\n11:00-12:00 | Ultrafast Fiber Lasers | Main Auditorium B | Dr. Mehta | Introduced by Dr. Nair\n14:00-15:30 | Poster & Networking Session | Poster Hall\nP-01 | Speckle Reduction in OCT — Asha Raman (IIT Madras)\nP-02 | Tunable Fiber Bragg Gratings — Rohan Das (IISc)\nDay 2 · 11 Dec 2026\n16:00-17:00 | Quantum Photonics Panel | Seminar Hall 1 | Dr. Sen | Convener: Prof. Verma'
                     )
                   }
                 >
@@ -3763,12 +4150,41 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 </button>
               </div>
               <textarea
-                rows={4}
+                rows={5}
                 value={uploadSchedText}
                 onChange={(e) => setUploadSchedText(e.target.value)}
-                placeholder="HH:MM-HH:MM | Session Title | Venue | Speaker"
+                placeholder="Day 1 · 10 Dec 2026&#10;HH:MM-HH:MM | Session Title | Venue | Speaker | Chair: Name&#10;P-01 | Poster Title — Presenter (College)"
                 style={{ padding: 10, borderRadius: 12, border: '1px solid var(--color-border-default)', background: 'var(--color-bg-surface)', fontSize: 12, fontFamily: 'monospace' }}
               />
+              {uploadPreview && uploadPreview.stats.sessionCount > 0 && (
+                <div style={{ background: 'var(--color-bg-page)', border: '1px solid var(--color-border-default)', borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
+                  <div style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                    Auto-detected summary
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', color: 'var(--color-text-secondary)' }}>
+                    <span><strong>{uploadPreview.stats.sessionCount}</strong> sessions</span>
+                    <span>· <strong>{uploadPreview.stats.dayCount}</strong> day(s)</span>
+                    <span>· <strong>{uploadPreview.stats.speakersDetected}</strong> speaker(s)</span>
+                    <span>· <strong>{uploadPreview.stats.chairsDetected}</strong> chair/moderator(s)</span>
+                    <span>· <strong>{uploadPreview.stats.posterCount}</strong> poster(s)</span>
+                  </div>
+                  {uploadPreview.venues.length > 0 && (
+                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <span style={{ fontWeight: 600, color: 'var(--color-text-secondary)' }}>Venues ({uploadPreview.venues.length}):</span>
+                      {uploadPreview.venues.map((v) => (
+                        <span key={v} style={{ padding: '2px 8px', borderRadius: 999, background: 'var(--color-bg-surface)', border: '1px solid var(--color-border-default)', fontSize: 11 }}>
+                          {v}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {uploadPreview.posters.length > 0 && (
+                    <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                      Posters will be organized separately under the poster session details view.
+                    </div>
+                  )}
+                </div>
+              )}
               <button
                 type="button"
                 className="tactile-btn btn-primary"

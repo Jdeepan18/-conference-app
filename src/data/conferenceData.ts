@@ -10,6 +10,9 @@ export interface ConferenceSession {
   venue: string;
   speaker?: string;
   speakerEmail?: string;
+  chair?: string;
+  chairEmail?: string;
+  venueMapsUrl?: string;
   track?: string;
   category: SessionCategory;
   accentColor: string;
@@ -1555,14 +1558,26 @@ export const NEARBY_SPOTS: NearbySpot[] = [
   },
 ];
 
-export const CAMPUS_VENUES = [
-  { id: 'aud-1', name: 'Auditorium 1 (Main)', building: 'Convention Center · R1 (Plenaries & S01/S07/S13)', status: 'Live', tone: 'green' as const },
-  { id: 'aud-2', name: 'Auditorium 2', building: 'Convention Center · R2 (Tutorials & S02/S08/S14)', status: 'Active', tone: 'blue' as const },
-  { id: 'sem-2', name: 'Seminar Room 2', building: 'Convention Center · R3 (S03/S09/S15)', status: 'Active', tone: 'teal' as const },
-  { id: 'sem-1', name: 'Seminar Room 1', building: 'Convention Center · R4 (S04/S10/S16)', status: 'Active', tone: 'teal' as const },
-  { id: 'sem-5', name: 'Seminar Room 5', building: 'Convention Center · R5 (S05/S11/S17)', status: 'Active', tone: 'teal' as const },
-  { id: 'sem-6', name: 'Seminar Room 6', building: 'Convention Center · R6 (S06/S12/S18)', status: 'Active', tone: 'teal' as const },
-  { id: 'poster-hall', name: 'Poster Hall & Exhibition Area', building: 'Convention Center · Phases I–IV & Booths', status: 'Open', tone: 'green' as const },
+export interface CampusVenue {
+  id: string;
+  name: string;
+  building: string;
+  status: string;
+  tone: 'green' | 'blue' | 'amber' | 'teal' | 'neutral';
+  mapsUrl: string;
+}
+
+const venueMapsUrl = (query: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${query}, IIT Hyderabad Convention Center, Kandi, Telangana`)}`;
+
+export const CAMPUS_VENUES: CampusVenue[] = [
+  { id: 'aud-1', name: 'Auditorium 1 (Main)', building: 'Convention Center · R1 (Plenaries & S01/S07/S13)', status: 'Live', tone: 'green', mapsUrl: venueMapsUrl('Auditorium 1 Convention Center') },
+  { id: 'aud-2', name: 'Auditorium 2', building: 'Convention Center · R2 (Tutorials & S02/S08/S14)', status: 'Active', tone: 'blue', mapsUrl: venueMapsUrl('Auditorium 2 Convention Center') },
+  { id: 'sem-2', name: 'Seminar Room 2', building: 'Convention Center · R3 (S03/S09/S15)', status: 'Active', tone: 'teal', mapsUrl: venueMapsUrl('Seminar Room 2 Convention Center') },
+  { id: 'sem-1', name: 'Seminar Room 1', building: 'Convention Center · R4 (S04/S10/S16)', status: 'Active', tone: 'teal', mapsUrl: venueMapsUrl('Seminar Room 1 Convention Center') },
+  { id: 'sem-5', name: 'Seminar Room 5', building: 'Convention Center · R5 (S05/S11/S17)', status: 'Active', tone: 'teal', mapsUrl: venueMapsUrl('Seminar Room 5 Convention Center') },
+  { id: 'sem-6', name: 'Seminar Room 6', building: 'Convention Center · R6 (S06/S12/S18)', status: 'Active', tone: 'teal', mapsUrl: venueMapsUrl('Seminar Room 6 Convention Center') },
+  { id: 'poster-hall', name: 'Poster Hall & Exhibition Area', building: 'Convention Center · Phases I–IV & Booths', status: 'Open', tone: 'green', mapsUrl: venueMapsUrl('Exhibition Hall Convention Center') },
 ];
 
 export const CONFERENCES_LIST = [

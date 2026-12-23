@@ -38,8 +38,113 @@ export const ExhibitionMapView: React.FC<Props> = ({ exhibitors, map, highlightE
       {map ? (
         <ExhibitionMap map={map} exhibitors={exhibitors} selectedId={selectedId} onSelect={setSelectedId} />
       ) : (
-        <div className="surface-card" style={{ padding: 14, fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          The floor plan isn't available yet. Find booths by number below.
+        <div
+          className="surface-card"
+          aria-label="Exhibition booth block mini-map"
+          style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <div style={{ fontSize: 13, fontWeight: 700 }}>Booth Mini-Map</div>
+            <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+              {exhibitors.length} booth{exhibitors.length === 1 ? '' : 's'} · tap a block to inspect
+            </div>
+          </div>
+
+          {sorted.length === 0 ? (
+            <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+              No booths assigned yet.
+            </div>
+          ) : (
+            (() => {
+              const groups = new Map<string, RoleInvite[]>();
+              for (const ex of sorted) {
+                const match = (ex.boothNumber ?? '').trim().match(/^([A-Za-z]+)/);
+                const rowKey = match ? `Row ${match[1].toUpperCase()}` : 'General Area';
+                const bucket = groups.get(rowKey) ?? [];
+                bucket.push(ex);
+                groups.set(rowKey, bucket);
+              }
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {Array.from(groups.entries()).map(([rowLabel, items]) => (
+                    <div key={rowLabel} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-text-tertiary)' }}>
+                        {rowLabel}
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: 8 }}>
+                        {items.map((ex) => {
+                          const isSelected = ex.id === selectedId;
+                          const isMine = ex.id === mine?.id;
+                          return (
+                            <button
+                              key={ex.id}
+                              type="button"
+                              onClick={() => setSelectedId(ex.id)}
+                              aria-label={`${ex.name ?? ex.email}, booth ${ex.boothNumber || 'unassigned'}`}
+                              style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 2,
+                                minHeight: 58,
+                                padding: '6px 4px',
+                                borderRadius: 10,
+                                border: isSelected
+                                  ? '2px solid var(--color-action-primary)'
+                                  : isMine
+                                    ? '2px solid #0e7490'
+                                    : '1px solid var(--color-border-default)',
+                                background: isSelected
+                                  ? 'var(--color-action-primary-tint)'
+                                  : isMine
+                                    ? '#ecfeff'
+                                    : 'var(--color-bg-page)',
+                                color: 'var(--color-text-primary)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <span style={{ fontSize: 12, fontWeight: 800 }}>
+                                {ex.boothNumber || '—'}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  color: 'var(--color-text-secondary)',
+                                  maxWidth: '100%',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {isMine ? 'You' : (ex.name ?? ex.email).split(' ')[0]}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                  <div
+                    style={{
+                      marginTop: 2,
+                      padding: '4px 10px',
+                      borderRadius: 999,
+                      border: '1px dashed var(--color-border-default)',
+                      textAlign: 'center',
+                      fontSize: 10,
+                      fontWeight: 700,
+                      letterSpacing: '0.06em',
+                      color: 'var(--color-text-tertiary)',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    ▲ Main Entrance / Aisle ▲
+                  </div>
+                </div>
+              );
+            })()
+          )}
         </div>
       )}
 

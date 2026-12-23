@@ -26,6 +26,8 @@ import {
 } from 'lucide-react';
 import {
   AttendeeRecord,
+  CAMPUS_VENUES,
+  CampusVenue,
   ConferenceSession,
   DiscordMessage,
   NearbySpot,
@@ -73,6 +75,8 @@ export interface DesktopPortalsProps {
   setTransportRoutes: React.Dispatch<React.SetStateAction<TransportRoute[]>>;
   nearbySpots: NearbySpot[];
   setNearbySpots: React.Dispatch<React.SetStateAction<NearbySpot[]>>;
+  venues?: CampusVenue[];
+  setVenues?: React.Dispatch<React.SetStateAction<CampusVenue[]>>;
   volunteerShifts: VolunteerShift[];
   setVolunteerShifts: React.Dispatch<React.SetStateAction<VolunteerShift[]>>;
   volunteerCheckIns: VolunteerCheckIn[];
@@ -107,6 +111,8 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
   setTransportRoutes,
   nearbySpots,
   setNearbySpots,
+  venues = CAMPUS_VENUES,
+  setVenues,
   volunteerShifts,
   setVolunteerShifts,
   volunteerCheckIns,
@@ -144,7 +150,8 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
   const [stayFilter, setStayFilter] = useState<'All' | 'Not arrived' | 'Checked in' | 'Checked out'>('All');
   const [stayMsg, setStayMsg] = useState<string | null>(null);
   const [idCardFilter, setIdCardFilter] = useState<'All' | 'Collected' | 'Pending'>('All');
-  const [orgView, setOrgView] = useState<'Calendar' | 'List'>('Calendar');
+  const [orgView, setOrgView] = useState<'Calendar' | 'List' | 'Venues'>('Calendar');
+  const [draftVenue, setDraftVenue] = useState({ name: '', building: '', mapsUrl: '' });
   const [orgCalDay, setOrgCalDay] = useState<0 | 1 | 2 | 3 | 4>(1);
   const [draggedSessionId, setDraggedSessionId] = useState<string | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<string | null>(null);
@@ -158,7 +165,10 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
     venue: 'Auditorium 1 (Main)',
     speaker: '',
     speakerEmail: '',
+    chair: '',
+    chairEmail: '',
     track: 'Track R1',
+    summary: '',
   });
 
   // Smart Poster Import state
@@ -223,10 +233,13 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
       day,
       start: hour,
       end: addMinutes(hour, 45),
-      venue: 'Auditorium 2',
+      venue: venues[0]?.name ?? 'Auditorium 1 (Main)',
       speaker: '',
       speakerEmail: '',
+      chair: '',
+      chairEmail: '',
       track: 'Track A · Talk',
+      summary: '',
     });
     setCreateSessionOpen(true);
   };
@@ -242,7 +255,10 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
       venue: s.venue,
       speaker: s.speaker ?? '',
       speakerEmail: s.speakerEmail ?? '',
+      chair: s.chair ?? '',
+      chairEmail: s.chairEmail ?? '',
       track: s.track ?? 'Track R1',
+      summary: s.summary ?? '',
     });
     setCreateSessionOpen(true);
   };
@@ -261,10 +277,13 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                   start: draftSession.start,
                   end: draftSession.end,
                   title: draftSession.title.trim(),
-                  venue: draftSession.venue.trim() || 'Main Auditorium',
+                  venue: draftSession.venue.trim() || venues[0]?.name || 'Auditorium 1 (Main)',
                   speaker: draftSession.speaker.trim() || undefined,
                   speakerEmail: draftSession.speakerEmail.trim() || undefined,
+                  chair: draftSession.chair.trim() || undefined,
+                  chairEmail: draftSession.chairEmail.trim() || undefined,
                   track: draftSession.track.trim() || s.track,
+                  summary: draftSession.summary.trim() || s.summary,
                 }
               : s
           )
@@ -281,13 +300,15 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
       start: draftSession.start,
       end: draftSession.end,
       title: draftSession.title.trim(),
-      venue: draftSession.venue.trim() || 'Main Auditorium',
+      venue: draftSession.venue.trim() || venues[0]?.name || 'Auditorium 1 (Main)',
       speaker: draftSession.speaker.trim() || 'TBA',
       speakerEmail: draftSession.speakerEmail.trim() || 'presenter@gmail.com',
+      chair: draftSession.chair.trim() || undefined,
+      chairEmail: draftSession.chairEmail.trim() || undefined,
       track: draftSession.track.trim() || 'Programme',
       category: 'talk',
       accentColor: '#1a73e8',
-      summary: `Scheduled via Organiser Calendar (${draftSession.speaker || 'Organiser'}).`,
+      summary: draftSession.summary.trim() || `Scheduled via Organiser Calendar (${draftSession.speaker || 'Organiser'}).`,
     };
     setSessions((prev) => [...prev, item].sort((a, b) => a.start.localeCompare(b.start)));
     setCreateSessionOpen(false);
@@ -528,7 +549,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{ display: 'flex', background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: 999, padding: 3 }}>
-                      {(['Calendar', 'List'] as const).map((v) => (
+                      {(['Calendar', 'List', 'Venues'] as const).map((v) => (
                         <button
                           key={v}
                           type="button"
@@ -913,6 +934,106 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                       </div>
                     );
                   })()
+                ) : orgView === 'Venues' ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div style={{ fontWeight: 700, fontSize: 15 }}>Conference venues</div>
+                      <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                        Add each venue and its Google Maps link once. Every session you tag with that venue automatically links to its pinned location.
+                      </div>
+                      {venues.map((v) => (
+                        <div key={v.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 0', borderBottom: '1px solid var(--color-border-default)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontWeight: 600, fontSize: 14 }}>{v.name}</div>
+                              <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{v.building}</div>
+                            </div>
+                            {setVenues && (
+                              <button
+                                type="button"
+                                className="tactile-btn btn-outline"
+                                style={{ minHeight: 30, padding: '0 10px', fontSize: 12, color: 'var(--color-danger)' }}
+                                onClick={() => setVenues((prev) => prev.filter((x) => x.id !== v.id))}
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                          {setVenues && (
+                            <input
+                              type="url"
+                              aria-label={`Google Maps link for ${v.name}`}
+                              placeholder="https://maps.google.com/..."
+                              value={v.mapsUrl}
+                              onChange={(e) =>
+                                setVenues((prev) =>
+                                  prev.map((x) => (x.id === v.id ? { ...x, mapsUrl: e.target.value } : x))
+                                )
+                              }
+                              style={{ padding: '8px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 12, width: '100%' }}
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    {setVenues && (
+                      <form
+                        className="surface-card"
+                        style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (!draftVenue.name.trim()) return;
+                          const name = draftVenue.name.trim();
+                          const mapsUrl =
+                            draftVenue.mapsUrl.trim() ||
+                            `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, IIT Hyderabad Convention Center, Kandi, Telangana`)}`;
+                          setVenues((prev) => [
+                            ...prev,
+                            {
+                              id: `venue-${Date.now()}`,
+                              name,
+                              building: draftVenue.building.trim() || 'Convention Center',
+                              status: 'Active',
+                              tone: 'teal',
+                              mapsUrl,
+                            },
+                          ]);
+                          setDraftVenue({ name: '', building: '', mapsUrl: '' });
+                        }}
+                      >
+                        <div style={{ fontWeight: 700, fontSize: 14 }}>Add venue</div>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Venue name (e.g. Convention Hall Foyer) *"
+                          aria-label="New venue name"
+                          value={draftVenue.name}
+                          onChange={(e) => setDraftVenue({ ...draftVenue, name: e.target.value })}
+                          style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
+                        />
+                        <input
+                          type="text"
+                          placeholder="Building / room note"
+                          aria-label="New venue building or room note"
+                          value={draftVenue.building}
+                          onChange={(e) => setDraftVenue({ ...draftVenue, building: e.target.value })}
+                          style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
+                        />
+                        <input
+                          type="url"
+                          placeholder="Google Maps pin link"
+                          aria-label="New venue Google Maps link"
+                          value={draftVenue.mapsUrl}
+                          onChange={(e) => setDraftVenue({ ...draftVenue, mapsUrl: e.target.value })}
+                          style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
+                        />
+                        <button type="submit" className="tactile-btn btn-primary" style={{ alignSelf: 'flex-start', padding: '0 16px' }}>
+                          <Plus size={14} /> Add venue
+                        </button>
+                      </form>
+                    )}
+                  </div>
                 ) : (
 
                 <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1702,29 +1823,84 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                   style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
                 />
               </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Venue (select from Venues tab)</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {venues.map((v) => {
+                    const selected = draftSession.venue === v.name;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setDraftSession({ ...draftSession, venue: v.name })}
+                        style={{
+                          padding: '6px 11px',
+                          borderRadius: 999,
+                          fontSize: 12,
+                          fontWeight: selected ? 600 : 500,
+                          border: selected ? '1px solid var(--color-action-primary)' : '1px solid var(--color-border-default)',
+                          background: selected ? 'var(--color-action-primary)' : 'var(--color-bg-surface)',
+                          color: selected ? '#ffffff' : 'var(--color-text-primary)',
+                        }}
+                      >
+                        {v.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <input
                 type="text"
-                placeholder="Room / Venue (e.g. Auditorium 2)"
-                value={draftSession.venue}
-                onChange={(e) => setDraftSession({ ...draftSession, venue: e.target.value })}
+                placeholder="Track / Event type"
+                aria-label="Track or event type"
+                value={draftSession.track}
+                onChange={(e) => setDraftSession({ ...draftSession, track: e.target.value })}
                 style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
               />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <input
                   type="text"
                   placeholder="Presenter name"
+                  aria-label="Presenter name"
                   value={draftSession.speaker}
                   onChange={(e) => setDraftSession({ ...draftSession, speaker: e.target.value })}
                   style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
                 />
                 <input
                   type="email"
-                  placeholder="Presenter Gmail (name@gmail.com)"
+                  placeholder="Presenter email"
+                  aria-label="Presenter email"
                   value={draftSession.speakerEmail}
                   onChange={(e) => setDraftSession({ ...draftSession, speakerEmail: e.target.value })}
                   style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
                 />
               </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <input
+                  type="text"
+                  placeholder="Session chair name"
+                  aria-label="Session chair name"
+                  value={draftSession.chair}
+                  onChange={(e) => setDraftSession({ ...draftSession, chair: e.target.value })}
+                  style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
+                />
+                <input
+                  type="email"
+                  placeholder="Chair email"
+                  aria-label="Session chair email"
+                  value={draftSession.chairEmail}
+                  onChange={(e) => setDraftSession({ ...draftSession, chairEmail: e.target.value })}
+                  style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
+                />
+              </div>
+              <textarea
+                rows={2}
+                placeholder="Session details / overview"
+                aria-label="Session details"
+                value={draftSession.summary}
+                onChange={(e) => setDraftSession({ ...draftSession, summary: e.target.value })}
+                style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13, resize: 'vertical' }}
+              />
               <div style={{ display: 'flex', gap: 10 }}>
                 {editingSessionId && (
                   <button

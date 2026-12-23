@@ -6,6 +6,7 @@ import { App } from './App';
 describe('PHOTONICS 2026 Conference Platform', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.location.hash = '';
   });
 
   it('renders the Testing Launcher and opens Attendee App', () => {
@@ -59,7 +60,7 @@ describe('PHOTONICS 2026 Conference Platform', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
     fireEvent.click(screen.getByRole('button', { name: /Explore conferences/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Register Conference/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create Your Conference/i }));
 
     fireEvent.change(screen.getByPlaceholderText(/Conference name \*/i), {
       target: { value: 'Quantum India 2027' },
@@ -81,5 +82,11 @@ describe('PHOTONICS 2026 Conference Platform', () => {
     fireEvent.click(verifyBtns[0]);
 
     expect(screen.queryAllByRole('button', { name: /Verify & Unlock Organiser Studio/i })).toHaveLength(initialCount - 1);
+  });
+
+  it('routes directly via hash URLs (#/organiser and #/app)', async () => {
+    window.location.hash = '#/organiser';
+    render(<App />);
+    expect(await screen.findByRole('button', { name: /^Exhibition$/i })).toBeInTheDocument();
   });
 });

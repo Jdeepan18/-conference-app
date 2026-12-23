@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
-import { type ConferenceSession } from '../data/conferenceData';
+import { CAMPUS_VENUES, type CampusVenue, type ConferenceSession } from '../data/conferenceData';
 import {
   CALENDAR_DAY_TITLES,
   CALENDAR_HOURS,
@@ -13,26 +13,31 @@ import {
 interface Props {
   sessions: ConferenceSession[];
   setSessions: React.Dispatch<React.SetStateAction<ConferenceSession[]>>;
+  venues?: CampusVenue[];
   initialDay?: 0 | 1 | 2 | 3 | 4;
   inline?: boolean;
   onClose?: () => void;
 }
 
-const emptyDraft = (day: 0 | 1 | 2 | 3 | 4, start = '10:00') => ({
+const emptyDraft = (day: 0 | 1 | 2 | 3 | 4, start = '10:00', defaultVenue = 'Auditorium 1 (Main)') => ({
   title: '',
   day,
   start,
   end: addMinutes(start, 60),
-  venue: 'Main Auditorium',
+  venue: defaultVenue,
   speaker: '',
   speakerEmail: '',
+  chair: '',
+  chairEmail: '',
   track: 'Programme',
+  summary: '',
 });
 
 /** Calendar & List programme editor matching Organiser Studio's mobile calendar view. */
 export const VolunteerProgrammeEditor: React.FC<Props> = ({
   sessions,
   setSessions,
+  venues = CAMPUS_VENUES,
   initialDay = 0,
   inline = false,
   onClose,
@@ -51,7 +56,7 @@ export const VolunteerProgrammeEditor: React.FC<Props> = ({
 
   const openQuickAddAt = (targetDay: 0 | 1 | 2 | 3 | 4, startHour: string) => {
     setEditingId(null);
-    setDraft(emptyDraft(targetDay, startHour));
+    setDraft(emptyDraft(targetDay, startHour, venues[0]?.name ?? 'Auditorium 1 (Main)'));
     setModalOpen(true);
   };
 
@@ -65,7 +70,10 @@ export const VolunteerProgrammeEditor: React.FC<Props> = ({
       venue: s.venue,
       speaker: s.speaker || '',
       speakerEmail: s.speakerEmail || '',
+      chair: s.chair || '',
+      chairEmail: s.chairEmail || '',
       track: s.track || 'Programme',
+      summary: s.summary || '',
     });
     setModalOpen(true);
   };
@@ -96,10 +104,13 @@ export const VolunteerProgrammeEditor: React.FC<Props> = ({
                   day: draft.day,
                   start: draft.start,
                   end: draft.end,
-                  venue: draft.venue.trim() || 'TBA',
+                  venue: draft.venue.trim() || venues[0]?.name || 'Auditorium 1 (Main)',
                   speaker: draft.speaker.trim() || 'TBA',
                   speakerEmail: draft.speakerEmail.trim() || undefined,
+                  chair: draft.chair.trim() || undefined,
+                  chairEmail: draft.chairEmail.trim() || undefined,
                   track: draft.track.trim() || 'Programme',
+                  summary: draft.summary.trim() || s.summary,
                 }
               : s,
           )
@@ -113,13 +124,15 @@ export const VolunteerProgrammeEditor: React.FC<Props> = ({
         start: draft.start,
         end: draft.end,
         title: draft.title.trim(),
-        venue: draft.venue.trim() || 'Main Auditorium',
+        venue: draft.venue.trim() || venues[0]?.name || 'Auditorium 1 (Main)',
         speaker: draft.speaker.trim() || 'TBA',
         speakerEmail: draft.speakerEmail.trim() || undefined,
+        chair: draft.chair.trim() || undefined,
+        chairEmail: draft.chairEmail.trim() || undefined,
         track: draft.track.trim() || 'Programme',
         category: 'talk',
         accentColor: '#1a73e8',
-        summary: 'Scheduled via Volunteer Calendar editor.',
+        summary: draft.summary.trim() || 'Scheduled via Volunteer Calendar editor.',
       };
       setSessions((prev) => [...prev, item].sort((a, b) => a.start.localeCompare(b.start)));
     }
@@ -430,12 +443,38 @@ export const VolunteerProgrammeEditor: React.FC<Props> = ({
                 style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13, minWidth: 0 }}
               />
             </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Venue</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {venues.map((v) => {
+                  const selected = draft.venue === v.name;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => setDraft({ ...draft, venue: v.name })}
+                      style={{
+                        padding: '6px 11px',
+                        borderRadius: 999,
+                        fontSize: 12,
+                        fontWeight: selected ? 600 : 500,
+                        border: selected ? '1px solid var(--color-action-primary)' : '1px solid var(--color-border-default)',
+                        background: selected ? 'var(--color-action-primary)' : 'var(--color-bg-surface)',
+                        color: selected ? '#ffffff' : 'var(--color-text-primary)',
+                      }}
+                    >
+                      {v.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <input
               type="text"
-              placeholder="Room / Venue (e.g. Auditorium 2)"
-              aria-label="Room or venue"
-              value={draft.venue}
-              onChange={(e) => setDraft({ ...draft, venue: e.target.value })}
+              placeholder="Track / Event type"
+              aria-label="Track or event type"
+              value={draft.track}
+              onChange={(e) => setDraft({ ...draft, track: e.target.value })}
               style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
             />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -445,17 +484,43 @@ export const VolunteerProgrammeEditor: React.FC<Props> = ({
                 aria-label="Presenter name"
                 value={draft.speaker}
                 onChange={(e) => setDraft({ ...draft, speaker: e.target.value })}
-                style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
+                style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13, minWidth: 0 }}
               />
               <input
                 type="email"
-                placeholder="Presenter Gmail"
+                placeholder="Presenter email"
                 aria-label="Presenter email"
                 value={draft.speakerEmail}
                 onChange={(e) => setDraft({ ...draft, speakerEmail: e.target.value })}
-                style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13 }}
+                style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13, minWidth: 0 }}
               />
             </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <input
+                type="text"
+                placeholder="Session chair name"
+                aria-label="Session chair name"
+                value={draft.chair}
+                onChange={(e) => setDraft({ ...draft, chair: e.target.value })}
+                style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13, minWidth: 0 }}
+              />
+              <input
+                type="email"
+                placeholder="Chair email"
+                aria-label="Session chair email"
+                value={draft.chairEmail}
+                onChange={(e) => setDraft({ ...draft, chairEmail: e.target.value })}
+                style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13, minWidth: 0 }}
+              />
+            </div>
+            <textarea
+              rows={2}
+              placeholder="Session details / overview"
+              aria-label="Session details"
+              value={draft.summary}
+              onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
+              style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-default)', fontSize: 13, resize: 'vertical' }}
+            />
             <div style={{ display: 'flex', gap: 10 }}>
               {editingId && (
                 <button
