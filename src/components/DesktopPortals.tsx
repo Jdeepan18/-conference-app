@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FileDropZone } from './FileDropZone';
 import {
   BedDouble,
   BookOpen,
@@ -393,20 +394,19 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const text = await file.text();
-    const extracted = text
-      .split(/\r?\n/)
-      .filter((l) => l.includes('@') || l.includes('|'))
-      .slice(0, 20)
-      .join('\n');
-    if (extracted.trim()) {
-      setSmartText(extracted);
-      setImportMsg(`Loaded text from ${file.name}. Review below and click Smart Import.`);
-    } else {
-      setImportMsg(`Selected ${file.name}. Paste or verify pipe-separated rows below to import.`);
+  const processPosterPdfFile = async (file: File) => {
+    try {
+      const { extractTextFromFile, normalizeScheduleLines } = await import('../utils/pdfScheduleParser');
+      const rawText = await extractTextFromFile(file);
+      const extracted = normalizeScheduleLines(rawText);
+      if (extracted.trim()) {
+        setSmartText(extracted);
+        setImportMsg(`Loaded text from ${file.name}. Review below and click Smart Import.`);
+      } else {
+        setImportMsg(`Selected ${file.name}. Paste or verify pipe-separated rows below to import.`);
+      }
+    } catch {
+      setImportMsg(`Could not parse ${file.name}. Paste CSV or pipe-separated rows below.`);
     }
   };
 
@@ -1070,12 +1070,16 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                     <button type="button" className="tactile-btn btn-primary" onClick={handleExportExcel}>
                       <Download size={14} /> Export Excel (.csv)
                     </button>
-                    <label className="tactile-btn btn-outline" style={{ cursor: 'pointer' }}>
-                      <FileUp size={14} /> Upload PDF / TXT list
-                      <input type="file" accept=".pdf,.txt,.csv" style={{ display: 'none' }} onChange={handlePdfUpload} />
-                    </label>
                   </div>
                 </div>
+
+                <FileDropZone
+                  accept=".pdf,.txt,.csv"
+                  label="Drag & drop Poster / Schedule PDF, CSV, or TXT"
+                  hint="or click to browse"
+                  compact
+                  onFile={(file) => void processPosterPdfFile(file)}
+                />
 
 
                 <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1704,6 +1708,13 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                     <button type="button" className="tactile-btn btn-outline" style={{ borderRadius: 999 }} onClick={exportRoomingList}>Export list</button>
                   </div>
                 </div>
+                <FileDropZone
+                  accept=".xlsx,.xls,.csv,text/csv"
+                  label="Drag & drop stays Excel / CSV"
+                  hint="or click to browse"
+                  compact
+                  onFile={(file) => void onStaySheet(file)}
+                />
                 {stayMsg && <div role="status" style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{stayMsg}</div>}
 
                 <div className="stay-stats">

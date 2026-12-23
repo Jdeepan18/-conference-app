@@ -79,6 +79,7 @@ import { TransportEditor } from './TransportEditor';
 import { NearbyEditor } from './NearbyEditor';
 import { ExhibitionMapView } from './ExhibitionMapView';
 import { parseScheduleText, type ParsedScheduleResult } from '../utils/pdfScheduleParser';
+import { FileDropZone } from './FileDropZone';
 import { QrScanner } from './LazyQrScanner';
 
 interface AttendeeAppProps {
@@ -273,7 +274,6 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   });
   const [uploadPreview, setUploadPreview] = useState<ParsedScheduleResult | null>(null);
   const [uploadSchedOpen, setUploadSchedOpen] = useState(false);
-  const [isDraggingSchedule, setIsDraggingSchedule] = useState(false);
   const [uploadSchedName, setUploadSchedName] = useState('IEEE Photonics Workshop 2026');
   const [uploadSchedText, setUploadSchedText] = useState(
     'Day 1 · 10 Dec 2026\n09:00-10:00 | Opening Keynote: Silicon Photonics | Auditorium 1 | Prof. Rao | Moderator: Dr. Iyer\n10:30-11:30 | Ultrafast Fiber Lasers | Room 201 | Dr. Mehta | Chair: Prof. Nair\n14:00-15:30 | Poster & Networking Session | Poster Hall\nP-01 | Speckle Reduction in OCT — Asha Raman (IIT Madras)\nP-02 | Tunable Fiber Bragg Gratings — Rohan Das (IISc)'
@@ -564,23 +564,6 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       }
     } catch {
       showToast(`Could not parse ${file.name}. Try CSV/text or paste rows below.`);
-    }
-  };
-
-  const handlePersonalPdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    await processPersonalScheduleFile(file);
-    e.target.value = '';
-  };
-
-  const handleScheduleDrop = (e: React.DragEvent<HTMLElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDraggingSchedule(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      void processPersonalScheduleFile(file);
     }
   };
 
@@ -4054,7 +4037,18 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
         )}
 
         {uploadSchedOpen && (
-          <div className="modal-backdrop" onClick={() => setUploadSchedOpen(false)}>
+          <div
+            className="modal-backdrop"
+            onClick={() => setUploadSchedOpen(false)}
+            onDragOver={(e) => {
+              e.preventDefault();
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              const file = e.dataTransfer.files?.[0];
+              if (file) void processPersonalScheduleFile(file);
+            }}
+          >
             <div className="modal-panel" style={{ maxHeight: '88vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
               <div className="ds-sheet-grabber" />
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -4082,47 +4076,12 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 onChange={(e) => setUploadSchedName(e.target.value)}
                 style={{ minHeight: 44, padding: '0 12px', borderRadius: 12, border: '1px solid var(--color-border-default)', background: 'var(--color-bg-surface)', fontSize: 13 }}
               />
-              <label
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (!isDraggingSchedule) setIsDraggingSchedule(true);
-                }}
-                onDragEnter={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setIsDraggingSchedule(true);
-                }}
-                onDragLeave={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (e.currentTarget === e.target) setIsDraggingSchedule(false);
-                }}
-                onDrop={handleScheduleDrop}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 4,
-                  padding: '18px 14px',
-                  borderRadius: 14,
-                  border: `2px dashed ${isDraggingSchedule ? 'var(--color-action-primary)' : 'var(--color-border-default)'}`,
-                  background: isDraggingSchedule ? 'var(--color-action-primary-tint)' : 'var(--color-bg-page)',
-                  cursor: 'pointer',
-                  textAlign: 'center',
-                  transition: 'border-color 140ms ease, background 140ms ease',
-                }}
-              >
-                <Upload size={18} color={isDraggingSchedule ? 'var(--color-action-primary)' : 'var(--color-text-secondary)'} />
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                  {isDraggingSchedule ? 'Drop your schedule file here' : 'Drag & drop PDF, CSV, or TXT'}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
-                  or click to browse (max 15 MB)
-                </div>
-                <input type="file" accept=".pdf,.csv,.txt" style={{ display: 'none' }} onChange={handlePersonalPdfUpload} />
-              </label>
+              <FileDropZone
+                accept=".pdf,.csv,.txt"
+                label="Drag & drop PDF, CSV, or TXT"
+                hint="or click to browse (max 15 MB)"
+                onFile={(file) => void processPersonalScheduleFile(file)}
+              />
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <button
                   type="button"

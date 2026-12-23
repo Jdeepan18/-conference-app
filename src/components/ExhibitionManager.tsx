@@ -3,6 +3,7 @@ import { Upload, MapPin, Trash2, Download } from 'lucide-react';
 import type { RoleInvite } from '../data/conferenceData';
 import { mergeExhibitors, readTableFile, rowsToExhibitors } from '../utils/exhibitorImport';
 import { ExhibitionMap, fileToMapDataUrl } from './ExhibitionMap';
+import { FileDropZone } from './FileDropZone';
 import { StatusPill } from './Primitives';
 
 interface Props {
@@ -80,11 +81,14 @@ export const ExhibitionManager: React.FC<Props> = ({ roleInvites, setRoleInvites
             One row per exhibitor: company, email, booth number. They sign in with that same email and see the same app as everyone.
           </div>
         </div>
+        <FileDropZone
+          accept=".xlsx,.xls,.csv,text/csv"
+          label="Drag & drop exhibitors Excel / CSV"
+          hint="or click to browse"
+          compact
+          onFile={(file) => void onSheet(file)}
+        />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <label className="tactile-btn btn-primary" style={{ borderRadius: 999, cursor: 'pointer' }}>
-            <Upload size={15} /> Upload Excel or CSV
-            <input type="file" accept=".xlsx,.xls,.csv,text/csv" hidden onChange={(e) => { void onSheet(e.target.files?.[0]); e.target.value = ''; }} />
-          </label>
           <button type="button" className="tactile-btn btn-outline" style={{ borderRadius: 999 }} onClick={downloadTemplate}>
             <Download size={15} /> Template
           </button>
@@ -114,6 +118,13 @@ export const ExhibitionManager: React.FC<Props> = ({ roleInvites, setRoleInvites
             )}
           </div>
         </div>
+        <FileDropZone
+          accept="image/*"
+          label={exhibitionMap ? 'Drag & drop to replace floor plan map' : 'Drag & drop floor plan map image'}
+          hint="PNG, JPG, or SVG (under ~2 MB)"
+          compact
+          onFile={(file) => void onMapFile(file)}
+        />
         {exhibitionMap && (
           <>
             {placingId && (
