@@ -322,6 +322,19 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   const [draftPhone, setDraftPhone] = useState(profilePhone);
   const [draftWebsite, setDraftWebsite] = useState(profileWebsite);
   const [registerConfOpen, setRegisterConfOpen] = useState(false);
+  const [selectedExploreConf, setSelectedExploreConf] = useState<
+    | {
+        name: string;
+        category?: string;
+        dates: string;
+        host: string;
+        format?: string;
+        status: string;
+        convener?: string;
+        isSubmitted?: boolean;
+      }
+    | null
+  >(null);
   const [personalConfName, setPersonalConfName] = useState<string>(() => {
     try {
       return window.localStorage.getItem('ph26_personal_conf_name') || '';
@@ -2049,106 +2062,60 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       });
       return (
         <div key="explore" className={animClass} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="tactile-btn btn-primary"
-              style={{ minHeight: 44, padding: '0 14px', fontSize: 13 }}
-              onClick={() => setRegisterConfOpen((v) => !v)}
-            >
-              <Plus size={15} /> {registerConfOpen ? 'Close form' : 'Create Your Conference'}
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: 12, padding: '0 12px', height: 44 }}>
+            <Search size={16} color="var(--color-text-secondary)" />
+            <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search conferences or cities..." style={{ border: 'none', outline: 'none', flex: 1, fontSize: 14, background: 'transparent' }} />
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {(['All', 'In person', 'Online'] as const).map((fmt) => (
+              <button key={fmt} type="button" className="tactile-btn" onClick={() => setFormatFilter(fmt)} style={{ padding: '6px 14px', fontSize: 12, background: formatFilter === fmt ? 'var(--color-bg-brand)' : 'var(--bg-surface)', color: formatFilter === fmt ? '#fff' : 'var(--text-primary)', border: formatFilter === fmt ? 'none' : '1px solid var(--border-default)' }}>
+                {fmt}
+              </button>
+            ))}
           </div>
 
-          {registerConfOpen && (
-            <form
-              className="surface-card"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!draftConfReg.name.trim() || !draftConfReg.convenerName.trim() || !draftConfReg.convenerEmail.trim()) return;
-                const newConf: PlatformConference = {
-                  id: `pc-${Date.now()}`,
-                  name: draftConfReg.name.trim(),
-                  dates: draftConfReg.dates.trim() || 'TBD 2027',
-                  location: draftConfReg.location.trim() || 'Campus / Hybrid',
-                  convenerName: draftConfReg.convenerName.trim(),
-                  organiserEmail: draftConfReg.convenerEmail.trim().toLowerCase(),
-                  convenerAffiliation: draftConfReg.convenerAffiliation.trim() || 'Academic Institution',
-                  attendees: 0,
-                  status: 'Needs review',
-                };
-                setPlatformConferences((prev) => [newConf, ...prev]);
-                setDraftConfReg({
-                  name: '',
-                  dates: '',
-                  location: '',
-                  convenerName: '',
-                  convenerEmail: activeUserEmail,
-                  convenerAffiliation: '',
-                });
-                setRegisterConfOpen(false);
-                triggerHaptic();
-                showToast('Submitted to Admin for verification. Organiser Studio unlocks once verified.');
-              }}
-              style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}
-            >
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                Create Your Conference · Convener Details
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                Submit convener details for Admin verification. Once verified, you unlock the Organiser Studio.
-              </div>
-              <input
-                type="text"
-                required
-                placeholder="Conference name *"
-                value={draftConfReg.name}
-                onChange={(e) => setDraftConfReg({ ...draftConfReg, name: e.target.value })}
-                style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
-              />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <input
-                  type="text"
-                  placeholder="Dates (e.g. 12–14 Nov 2027)"
-                  value={draftConfReg.dates}
-                  onChange={(e) => setDraftConfReg({ ...draftConfReg, dates: e.target.value })}
-                  style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
-                />
-                <input
-                  type="text"
-                  placeholder="City / Campus"
-                  value={draftConfReg.location}
-                  onChange={(e) => setDraftConfReg({ ...draftConfReg, location: e.target.value })}
-                  style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
-                />
-              </div>
-              <input
-                type="text"
-                required
-                placeholder="Convener full name *"
-                value={draftConfReg.convenerName}
-                onChange={(e) => setDraftConfReg({ ...draftConfReg, convenerName: e.target.value })}
-                style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
-              />
-              <input
-                type="email"
-                required
-                placeholder="Convener email *"
-                value={draftConfReg.convenerEmail}
-                onChange={(e) => setDraftConfReg({ ...draftConfReg, convenerEmail: e.target.value })}
-                style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
-              />
-              <input
-                type="text"
-                placeholder="Institution / Affiliation"
-                value={draftConfReg.convenerAffiliation}
-                onChange={(e) => setDraftConfReg({ ...draftConfReg, convenerAffiliation: e.target.value })}
-                style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
-              />
-              <button type="submit" className="tactile-btn btn-primary" style={{ minHeight: 48 }}>
-                Submit for Admin Verification
+          {filtered.length > 0 ? (
+            filtered.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="surface-card"
+                onClick={() =>
+                  setSelectedExploreConf({
+                    name: c.name,
+                    category: c.category,
+                    dates: c.dates,
+                    host: c.host,
+                    format: c.format,
+                    status: c.status,
+                  })
+                }
+                style={{
+                  padding: 16,
+                  textAlign: 'left',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  cursor: 'pointer',
+                  width: '100%',
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--brand-600)' }}>{c.category}</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, marginTop: 4, color: 'var(--color-text-primary)' }}>{c.name}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>{c.dates} · {c.host}</div>
+                  <div style={{ marginTop: 10 }}>
+                    <StatusPill tone={c.status === 'Ongoing' ? 'green' : 'blue'}>{c.status}</StatusPill>
+                  </div>
+                </div>
+                <ChevronRight size={18} color="#94a3b8" style={{ flexShrink: 0 }} />
               </button>
-            </form>
+            ))
+          ) : (
+            <div className="surface-card" style={{ padding: 18, textAlign: 'center', fontSize: 13, color: 'var(--color-text-secondary)' }}>
+              No conferences match your search.
+            </div>
           )}
 
           {platformConferences.some((c) => c.convenerName || c.status === 'Needs review') && (
@@ -2161,8 +2128,19 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 .map((cf) => {
                   const isVerified = cf.status === 'Live' || cf.status === 'Auto-approved (.edu/.in)';
                   return (
-                    <div
+                    <button
                       key={cf.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedExploreConf({
+                          name: cf.name,
+                          dates: cf.dates,
+                          host: cf.location,
+                          status: isVerified ? 'Verified · Organiser Studio Unlocked' : cf.status,
+                          convener: `${cf.convenerName ?? cf.organiserEmail}${cf.convenerAffiliation ? ` · ${cf.convenerAffiliation}` : ''}`,
+                          isSubmitted: true,
+                        })
+                      }
                       style={{
                         paddingTop: 8,
                         borderTop: '1px solid var(--color-border-default)',
@@ -2170,44 +2148,132 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         gap: 8,
-                        flexWrap: 'wrap',
+                        textAlign: 'left',
+                        width: '100%',
+                        cursor: 'pointer',
                       }}
                     >
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 14, fontWeight: 700 }}>{cf.name}</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>{cf.name}</div>
                         <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
                           Convener: {cf.convenerName ?? cf.organiserEmail}
                           {cf.convenerAffiliation ? ` · ${cf.convenerAffiliation}` : ''}
                         </div>
+                        <div style={{ marginTop: 6 }}>
+                          <StatusPill tone={isVerified ? 'green' : cf.status === 'Needs review' ? 'amber' : 'neutral'}>
+                            {isVerified ? 'Verified · Organiser Studio Unlocked' : cf.status}
+                          </StatusPill>
+                        </div>
                       </div>
-                      <StatusPill tone={isVerified ? 'green' : cf.status === 'Needs review' ? 'amber' : 'neutral'}>
-                        {isVerified ? 'Verified · Organiser Studio Unlocked' : cf.status}
-                      </StatusPill>
-                    </div>
+                      <ChevronRight size={16} color="#94a3b8" style={{ flexShrink: 0 }} />
+                    </button>
                   );
                 })}
             </div>
           )}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg-surface)', border: '1px solid var(--border-default)', borderRadius: 12, padding: '0 12px', height: 44 }}>
-            <Search size={16} color="var(--color-text-secondary)" />
-            <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search conferences or cities..." style={{ border: 'none', outline: 'none', flex: 1, fontSize: 14, background: 'transparent' }} />
+          {/* Create conference option placed below the listing so browsing comes first */}
+          <div style={{ paddingTop: 4, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button
+              type="button"
+              className="tactile-btn btn-outline"
+              style={{ width: '100%', minHeight: 44, padding: '0 14px', fontSize: 13 }}
+              onClick={() => setRegisterConfOpen((v) => !v)}
+            >
+              <Plus size={15} /> {registerConfOpen ? 'Close form' : 'Create Your Conference'}
+            </button>
+
+            {registerConfOpen && (
+              <form
+                className="surface-card"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!draftConfReg.name.trim() || !draftConfReg.convenerName.trim() || !draftConfReg.convenerEmail.trim()) return;
+                  const newConf: PlatformConference = {
+                    id: `pc-${Date.now()}`,
+                    name: draftConfReg.name.trim(),
+                    dates: draftConfReg.dates.trim() || 'TBD 2027',
+                    location: draftConfReg.location.trim() || 'Campus / Hybrid',
+                    convenerName: draftConfReg.convenerName.trim(),
+                    organiserEmail: draftConfReg.convenerEmail.trim().toLowerCase(),
+                    convenerAffiliation: draftConfReg.convenerAffiliation.trim() || 'Academic Institution',
+                    attendees: 0,
+                    status: 'Needs review',
+                  };
+                  setPlatformConferences((prev) => [newConf, ...prev]);
+                  setDraftConfReg({
+                    name: '',
+                    dates: '',
+                    location: '',
+                    convenerName: '',
+                    convenerEmail: activeUserEmail,
+                    convenerAffiliation: '',
+                  });
+                  setRegisterConfOpen(false);
+                  triggerHaptic();
+                  showToast('Submitted to Admin for verification. Organiser Studio unlocks once verified.');
+                }}
+                style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}
+              >
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                  Create Your Conference · Convener Details
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                  Submit convener details for Admin verification. Once verified, you unlock the Organiser Studio.
+                </div>
+                <input
+                  type="text"
+                  required
+                  placeholder="Conference name *"
+                  value={draftConfReg.name}
+                  onChange={(e) => setDraftConfReg({ ...draftConfReg, name: e.target.value })}
+                  style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
+                />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <input
+                    type="text"
+                    placeholder="Dates (e.g. 12–14 Nov 2027)"
+                    value={draftConfReg.dates}
+                    onChange={(e) => setDraftConfReg({ ...draftConfReg, dates: e.target.value })}
+                    style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="City / Campus"
+                    value={draftConfReg.location}
+                    onChange={(e) => setDraftConfReg({ ...draftConfReg, location: e.target.value })}
+                    style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
+                  />
+                </div>
+                <input
+                  type="text"
+                  required
+                  placeholder="Convener full name *"
+                  value={draftConfReg.convenerName}
+                  onChange={(e) => setDraftConfReg({ ...draftConfReg, convenerName: e.target.value })}
+                  style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
+                />
+                <input
+                  type="email"
+                  required
+                  placeholder="Convener email *"
+                  value={draftConfReg.convenerEmail}
+                  onChange={(e) => setDraftConfReg({ ...draftConfReg, convenerEmail: e.target.value })}
+                  style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
+                />
+                <input
+                  type="text"
+                  placeholder="Institution / Affiliation"
+                  value={draftConfReg.convenerAffiliation}
+                  onChange={(e) => setDraftConfReg({ ...draftConfReg, convenerAffiliation: e.target.value })}
+                  style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--color-border-default)', fontSize: 13, background: 'var(--color-bg-surface)', color: 'var(--color-text-primary)' }}
+                />
+                <button type="submit" className="tactile-btn btn-primary" style={{ minHeight: 48 }}>
+                  Submit for Admin Verification
+                </button>
+              </form>
+            )}
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {(['All', 'In person', 'Online'] as const).map((fmt) => (
-              <button key={fmt} type="button" className="tactile-btn" onClick={() => setFormatFilter(fmt)} style={{ padding: '6px 14px', fontSize: 12, background: formatFilter === fmt ? 'var(--color-bg-brand)' : 'var(--bg-surface)', color: formatFilter === fmt ? '#fff' : 'var(--text-primary)', border: formatFilter === fmt ? 'none' : '1px solid var(--border-default)' }}>
-                {fmt}
-              </button>
-            ))}
-          </div>
-          {filtered.map((c) => (
-            <div key={c.id} className="surface-card" style={{ padding: 16 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--brand-600)' }}>{c.category}</div>
-              <div style={{ fontSize: 16, fontWeight: 700, marginTop: 4 }}>{c.name}</div>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>{c.dates} · {c.host}</div>
-              <div style={{ marginTop: 10 }}><StatusPill tone={c.status === 'Ongoing' ? 'green' : 'blue'}>{c.status}</StatusPill></div>
-            </div>
-          ))}
         </div>
       );
     }
@@ -4592,6 +4658,66 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                       </div>
                     );
                   })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {selectedExploreConf && (
+          <div className="modal-backdrop" onClick={() => setSelectedExploreConf(null)}>
+            <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+              <div className="ds-sheet-grabber" />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {selectedExploreConf.category && (
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-action-primary)' }}>
+                    {selectedExploreConf.category}
+                  </div>
+                )}
+                <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 20 }}>
+                  {selectedExploreConf.name}
+                </h3>
+                <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                  {selectedExploreConf.dates} · {selectedExploreConf.host}
+                  {selectedExploreConf.format ? ` · ${selectedExploreConf.format}` : ''}
+                </div>
+                {selectedExploreConf.convener && (
+                  <div style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
+                    Convener: <strong>{selectedExploreConf.convener}</strong>
+                  </div>
+                )}
+                <div style={{ marginTop: 4 }}>
+                  <StatusPill tone={selectedExploreConf.status === 'Ongoing' || selectedExploreConf.status.startsWith('Verified') ? 'green' : selectedExploreConf.status === 'Needs review' ? 'amber' : 'blue'}>
+                    {selectedExploreConf.status}
+                  </StatusPill>
+                </div>
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--color-text-secondary)', lineHeight: 1.5, background: 'var(--color-bg-page)', padding: '10px 12px', borderRadius: 12, border: '1px solid var(--color-border-default)' }}>
+                {selectedExploreConf.isSubmitted
+                  ? 'This conference registration is awaiting admin verification. Once verified, the organiser unlocks Organiser Studio and attendees can join with QR check-in.'
+                  : 'To unlock live schedule, Transport, and Nearby details for this conference, ask the organiser to scan your QR code or share their invite link.'}
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  className="tactile-btn btn-outline"
+                  style={{ flex: 1, minHeight: 44, borderRadius: 999 }}
+                  onClick={() => setSelectedExploreConf(null)}
+                >
+                  Close
+                </button>
+                {!selectedExploreConf.isSubmitted && (
+                  <button
+                    type="button"
+                    className="tactile-btn btn-primary"
+                    style={{ flex: 1, minHeight: 44, borderRadius: 999 }}
+                    onClick={() => {
+                      setSelectedExploreConf(null);
+                      switchTab('qr-scan');
+                    }}
+                  >
+                    <QrCode size={15} /> Join via QR
+                  </button>
+                )}
               </div>
             </div>
           </div>
