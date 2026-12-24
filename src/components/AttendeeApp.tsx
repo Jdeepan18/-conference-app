@@ -135,6 +135,30 @@ const SESSION_ROLE_META: Record<MySessionRole, { label: string; badge: string; c
   chair: { label: 'Session Chair', badge: 'CHAIR', color: '#d97706' },
 };
 
+const isPosterSession = (s: ConferenceSession) =>
+  s.category === 'poster' || /\bposter\b/i.test(`${s.title} ${s.track ?? ''}`);
+
+const isBreakSession = (s: ConferenceSession) =>
+  s.category === 'break' ||
+  /\b(?:tea|hi-?tea|high\s+tea|coffee|refreshments?|breakfast|lunch|dinner|banquet|networking\s+break|registration|check-?in)\b/i.test(
+    s.title
+  );
+
+const getAllowedRolesForSession = (s: ConferenceSession): MySessionRole[] => {
+  if (isBreakSession(s)) return [];
+  if (isPosterSession(s)) return ['poster', 'chair'];
+  return ['presenter', 'chair'];
+};
+
+const getEffectiveSessionRole = (
+  s: ConferenceSession,
+  roles: Record<string, MySessionRole>
+): MySessionRole | undefined => {
+  const role = roles[s.id];
+  if (!role) return undefined;
+  return getAllowedRolesForSession(s).includes(role) ? role : undefined;
+};
+
 const triggerHaptic = () => {
   // Use Capacitor Haptics when running inside iOS/Android native shell
   const cap = (window as unknown as { Capacitor?: { Plugins?: { Haptics?: { impact?: (opts: { style: string }) => void } } } }).Capacitor;
@@ -802,7 +826,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     const isParallel = group.items.length > 1;
     if (!isParallel) {
       const s = group.items[0];
-      const myRole = mySessionRoles[s.id];
+      const myRole = getEffectiveSessionRole(s, mySessionRoles);
       const roleMeta = myRole ? SESSION_ROLE_META[myRole] : null;
       return (
         <button
@@ -1645,38 +1669,44 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             </button>
           </div>
 
-          <div className="surface-card" style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-secondary)' }}>
-              My role in this session (pin &amp; highlight)
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-              {(['presenter', 'poster', 'chair'] as const).map((role) => {
-                const meta = SESSION_ROLE_META[role];
-                const active = mySessionRoles[session.id] === role;
-                return (
-                  <button
-                    key={role}
-                    type="button"
-                    onClick={() => toggleMySessionRole(session, role)}
-                    style={{
-                      minHeight: 38,
-                      padding: '6px 6px',
-                      borderRadius: 12,
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      border: `1.5px solid ${active ? meta.color : 'var(--color-border-default)'}`,
-                      background: active
-                        ? meta.color
-                        : `color-mix(in srgb, ${meta.color} 6%, var(--color-bg-surface))`,
-                      color: active ? '#ffffff' : 'var(--color-text-primary)',
-                    }}
-                  >
-                    {role === 'presenter' ? 'Presenter' : role === 'poster' ? 'My Poster' : 'Chair'}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {(() => {
+            const allowedRoles = getAllowedRolesForSession(session);
+            if (allowedRoles.length === 0) return null;
+            return (
+              <div className="surface-card" style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-secondary)' }}>
+                  My role in this session (pin &amp; highlight)
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: `repeat(${allowedRoles.length}, 1fr)`, gap: 6 }}>
+                  {allowedRoles.map((role) => {
+                    const meta = SESSION_ROLE_META[role];
+                    const active = getEffectiveSessionRole(session, mySessionRoles) === role;
+                    return (
+                      <button
+                        key={role}
+                        type="button"
+                        onClick={() => toggleMySessionRole(session, role)}
+                        style={{
+                          minHeight: 38,
+                          padding: '6px 6px',
+                          borderRadius: 12,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          border: `1.5px solid ${active ? meta.color : 'var(--color-border-default)'}`,
+                          background: active
+                            ? meta.color
+                            : `color-mix(in srgb, ${meta.color} 6%, var(--color-bg-surface))`,
+                          color: active ? '#ffffff' : 'var(--color-text-primary)',
+                        }}
+                      >
+                        {role === 'presenter' ? 'Presenter (Talk)' : role === 'poster' ? 'My Poster' : 'Session Chair'}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           <button type="button" className="tactile-btn btn-outline" style={{ width: '100%', height: 46 }} onClick={() => pushRoute({ name: 'venues' })}>
             <MapPin size={16} /> View campus locations
@@ -3984,17 +4014,17 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               <Mic size={15} color="#e11d48" /> Presenter / Chair Role
             </span>
             <span style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>
-              {Object.keys(mySessionRoles).filter((id) => activeSourceSessions.some((s) => s.id === id)).length > 0
-                ? `${Object.keys(mySessionRoles).filter((id) => activeSourceSessions.some((s) => s.id === id)).length} pinned`
+              {activeSourceSessions.filter((s) => getEffectiveSessionRole(s, mySessionRoles)).length > 0
+                ? `${activeSourceSessions.filter((s) => getEffectiveSessionRole(s, mySessionRoles)).length} pinned`
                 : 'Mark yours'}
             </span>
           </button>
         )}
 
         {activeSourceSessions
-          .filter((s) => mySessionRoles[s.id])
+          .filter((s) => getEffectiveSessionRole(s, mySessionRoles))
           .map((s) => {
-            const roleMeta = SESSION_ROLE_META[mySessionRoles[s.id]];
+            const roleMeta = SESSION_ROLE_META[getEffectiveSessionRole(s, mySessionRoles)!];
             return (
               <button
                 key={`pin-${s.id}`}
@@ -4508,57 +4538,60 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 Select which session(s) are yours so they stay highlighted and pinned at the top of your schedule with a reminder.
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {(inActiveConference ? sessions : personalSessions).map((s) => {
-                  const activeRole = mySessionRoles[s.id];
-                  const activeMeta = activeRole ? SESSION_ROLE_META[activeRole] : null;
-                  return (
-                    <div
-                      key={`pick-${s.id}`}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: 14,
-                        border: `1px solid ${activeMeta ? `color-mix(in srgb, ${activeMeta.color} 55%, var(--color-border-default))` : 'var(--color-border-default)'}`,
-                        background: activeMeta
-                          ? `color-mix(in srgb, ${activeMeta.color} 9%, var(--color-bg-surface))`
-                          : 'var(--color-bg-page)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 8,
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text-primary)' }}>{s.title}</div>
-                        <div style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>
-                          {s.start}–{s.end} · {s.venue}
+                {(inActiveConference ? sessions : personalSessions)
+                  .filter((s) => getAllowedRolesForSession(s).length > 0)
+                  .map((s) => {
+                    const allowedRoles = getAllowedRolesForSession(s);
+                    const activeRole = getEffectiveSessionRole(s, mySessionRoles);
+                    const activeMeta = activeRole ? SESSION_ROLE_META[activeRole] : null;
+                    return (
+                      <div
+                        key={`pick-${s.id}`}
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: 14,
+                          border: `1px solid ${activeMeta ? `color-mix(in srgb, ${activeMeta.color} 55%, var(--color-border-default))` : 'var(--color-border-default)'}`,
+                          background: activeMeta
+                            ? `color-mix(in srgb, ${activeMeta.color} 9%, var(--color-bg-surface))`
+                            : 'var(--color-bg-page)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text-primary)' }}>{s.title}</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--color-text-secondary)' }}>
+                            {s.start}–{s.end} · {s.venue} · {isPosterSession(s) ? 'Poster session' : 'Talk session'}
+                          </div>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${allowedRoles.length}, 1fr)`, gap: 6 }}>
+                          {allowedRoles.map((role) => {
+                            const meta = SESSION_ROLE_META[role];
+                            const isSelected = activeRole === role;
+                            return (
+                              <button
+                                key={role}
+                                type="button"
+                                onClick={() => toggleMySessionRole(s, role)}
+                                style={{
+                                  minHeight: 34,
+                                  borderRadius: 10,
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  border: `1px solid ${isSelected ? meta.color : 'var(--color-border-default)'}`,
+                                  background: isSelected ? meta.color : 'var(--color-bg-surface)',
+                                  color: isSelected ? '#ffffff' : 'var(--color-text-primary)',
+                                }}
+                              >
+                                {role === 'presenter' ? 'Talk (Presenter)' : role === 'poster' ? 'My Poster' : 'Chair'}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-                        {(['presenter', 'poster', 'chair'] as const).map((role) => {
-                          const meta = SESSION_ROLE_META[role];
-                          const isSelected = activeRole === role;
-                          return (
-                            <button
-                              key={role}
-                              type="button"
-                              onClick={() => toggleMySessionRole(s, role)}
-                              style={{
-                                minHeight: 32,
-                                borderRadius: 10,
-                                fontSize: 11.5,
-                                fontWeight: 700,
-                                border: `1px solid ${isSelected ? meta.color : 'var(--color-border-default)'}`,
-                                background: isSelected ? meta.color : 'var(--color-bg-surface)',
-                                color: isSelected ? '#ffffff' : 'var(--color-text-primary)',
-                              }}
-                            >
-                              {role === 'presenter' ? 'Talk' : role === 'poster' ? 'Poster' : 'Chair'}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
               </div>
             </div>
           </div>
