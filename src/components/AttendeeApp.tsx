@@ -1498,9 +1498,11 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 <div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{session.venue}</div>
                 {(() => {
                   const customUrl = session.venueMapsUrl ? safeUrl(session.venueMapsUrl) : '';
-                  const matchedVenue = venues.find((v) =>
-                    session.venue.toLowerCase().includes(v.name.toLowerCase().replace(/\s*\(main\)/i, ''))
-                  );
+                  const matchedVenue = inActiveConference
+                    ? venues.find((v) =>
+                        session.venue.toLowerCase().includes(v.name.toLowerCase().replace(/\s*\(main\)/i, ''))
+                      )
+                    : undefined;
                   const url = matchedVenue
                     ? safeUrl(matchedVenue.mapsUrl)
                     : customUrl ||
@@ -2378,7 +2380,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             </div>
           )}
 
-          {myPoster && (
+          {inActiveConference && myPoster && (
             <div className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-action-primary)' }}>YOUR POSTER PRESENTATION</div>
               <div style={{ fontSize: 14, fontWeight: 600 }}>{myPoster.board} · {myPoster.time}</div>
@@ -3735,7 +3737,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
         )}
 
         {/* Same-day poster notice (compact single row) */}
-        {myPoster && (
+        {inActiveConference && myPoster && (
           <button
             type="button"
             className="schedule-card"
