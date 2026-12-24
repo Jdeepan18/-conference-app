@@ -239,6 +239,8 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileCollege, setProfileCollege] = useState(MY_PROFILE.college);
   const [profileLocation, setProfileLocation] = useState(MY_PROFILE.location);
+  const [draftCollege, setDraftCollege] = useState(MY_PROFILE.college);
+  const [draftLocation, setDraftLocation] = useState(MY_PROFILE.location);
   const [registerConfOpen, setRegisterConfOpen] = useState(false);
   const [personalConfName, setPersonalConfName] = useState<string>(() => {
     try {
@@ -1501,7 +1503,12 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   );
                   const url = matchedVenue
                     ? safeUrl(matchedVenue.mapsUrl)
-                    : customUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${session.venue}, IIT Hyderabad Convention Center, Kandi, Telangana`)}`;
+                    : customUrl ||
+                      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                        inActiveConference
+                          ? `${session.venue}, IIT Hyderabad Convention Center, Kandi, Telangana`
+                          : [session.venue, personalConfName].filter(Boolean).join(', ')
+                      )}`;
                   return url ? (
                     <a
                       href={url}
@@ -1895,8 +1902,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       });
       return (
         <div key="explore" className={animClass} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0 }}>Explore conferences</h2>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <button
               type="button"
               className="tactile-btn btn-primary"
@@ -2084,7 +2090,13 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 <Avatar name={profileName} size={72 as unknown as 56} />
                 <button
                   type="button"
-                  onClick={() => setEditingProfile((v) => !v)}
+                  onClick={() => {
+                    if (!editingProfile) {
+                      setDraftCollege(profileCollege);
+                      setDraftLocation(profileLocation);
+                    }
+                    setEditingProfile((v) => !v);
+                  }}
                   aria-label={editingProfile ? 'Close edit profile' : 'Edit profile'}
                   style={{
                     position: 'absolute',
@@ -2252,6 +2264,8 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                setProfileCollege(draftCollege.trim() || profileCollege);
+                setProfileLocation(draftLocation.trim() || profileLocation);
                 setEditingProfile(false);
                 triggerHaptic();
                 showToast('Profile details updated');
@@ -2280,8 +2294,8 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   <input
                     type="text"
                     aria-label="Institution"
-                    value={profileCollege}
-                    onChange={(e) => setProfileCollege(e.target.value)}
+                    value={draftCollege}
+                    onChange={(e) => setDraftCollege(e.target.value)}
                     style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}
                   />
                 </div>
@@ -2294,8 +2308,8 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   <input
                     type="text"
                     aria-label="Location"
-                    value={profileLocation}
-                    onChange={(e) => setProfileLocation(e.target.value)}
+                    value={draftLocation}
+                    onChange={(e) => setDraftLocation(e.target.value)}
                     style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}
                   />
                 </div>
@@ -3107,15 +3121,15 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, background: 'var(--color-bg-page)', borderRadius: 14, padding: '10px 12px', textAlign: 'center' }}>
                       <div>
                         <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-primary)' }}>{r.badge}</div>
-                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>eta / mode</div>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>ETA / Mode</div>
                       </div>
                       <div>
                         <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-primary)' }}>{r.steps.length} stops</div>
-                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>route</div>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Route</div>
                       </div>
                       <div>
                         <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-primary)' }}>IITH Kandi</div>
-                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>drop-off</div>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Drop-off</div>
                       </div>
                     </div>
                     <div className="route-stepper">
@@ -3749,6 +3763,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             <button
               type="button"
               className={`ios-seg-btn ${agendaFilter === 'starred' ? 'is-active' : ''}`}
+              style={{ whiteSpace: 'nowrap' }}
               onClick={() => setAgendaFilter('starred')}
             >
               <Star size={11} fill={agendaFilter === 'starred' ? '#eab308' : 'none'} color={agendaFilter === 'starred' ? '#ca8a04' : 'currentColor'} />

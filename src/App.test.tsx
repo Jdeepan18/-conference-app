@@ -9,18 +9,20 @@ describe('PHOTONICS 2026 Conference Platform', () => {
     window.location.hash = '';
   });
 
-  it('renders the Testing Launcher and opens Attendee App', () => {
+  it('opens Attendee App with no active event by default, and supports Testing Launcher via #/test', () => {
     render(<App />);
+    expect(screen.getByText(/Pass ID/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Transport$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Nearby$/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Exit to Testing Launcher/i }));
     expect(screen.getByText(/Testing Launcher/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /No Active Event/i }));
     fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
     expect(screen.getByText(/PHOTONICS 2026/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Exit to Testing Launcher/i })).toBeInTheDocument();
   });
 
   it('supports No Active Event mode, personal schedule PDF v1 -> v2 upload, and hides Transport/Nearby', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Event: PHOTONICS 2026/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
 
     // Profile is homepage; Transport and Nearby are hidden
     expect(screen.getByText(/Pass ID/i)).toBeInTheDocument();
@@ -45,7 +47,9 @@ describe('PHOTONICS 2026 Conference Platform', () => {
   });
 
   it('opens Volunteer Hub as homepage for volunteers and supports Audi 1 check-in', () => {
+    window.location.hash = '#/test';
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /No Active Event/i }));
     fireEvent.change(screen.getByLabelText(/Preview account/i), {
       target: { value: 'rohan.verma@iith.ac.in' },
     });
@@ -57,7 +61,9 @@ describe('PHOTONICS 2026 Conference Platform', () => {
   });
 
   it('allows registering a conference on Explore and verifying it in Admin Console', async () => {
+    window.location.hash = '#/test';
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /No Active Event/i }));
     fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
     fireEvent.click(screen.getByRole('button', { name: /Explore conferences/i }));
     fireEvent.click(screen.getByRole('button', { name: /Create Your Conference/i }));

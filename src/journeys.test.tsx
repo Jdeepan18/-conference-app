@@ -4,7 +4,9 @@ import '@testing-library/jest-dom/vitest';
 import { App } from './App';
 
 const openAs = (email: string) => {
+  window.location.hash = '#/test';
   render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /No Active Event/i }));
   fireEvent.change(screen.getByLabelText(/Preview account/i), { target: { value: email } });
   fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
 };
@@ -33,7 +35,9 @@ describe('critical journeys', () => {
   });
 
   it('moves between conference days from the banner only', () => {
+    window.location.hash = '#/test';
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /No Active Event/i }));
     fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
     const tablist = screen.getByRole('tablist', { name: /Conference day/i });
     const before = within(tablist).getAllByRole('tab').findIndex((t) => t.getAttribute('aria-selected') === 'true');
@@ -45,6 +49,7 @@ describe('critical journeys', () => {
   });
 
   it('adds exhibitors from an uploaded sheet in Organiser Studio', async () => {
+    window.location.hash = '#/test';
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Open Organiser Studio \(Desktop\)/i }));
     fireEvent.click(await screen.findByRole('button', { name: /^Exhibition$/i }));
@@ -67,8 +72,9 @@ describe('upload and keyboard safety', () => {
   });
 
   it('closes an open dialog with Escape', async () => {
-    window.location.hash = '';
+    window.location.hash = '#/test';
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /No Active Event/i }));
     fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
     fireEvent.click(screen.getAllByRole('button', { name: /^Scan/i })[0]);
     expect(await screen.findByRole('dialog', { name: /Scan QR Code/i })).toBeInTheDocument();

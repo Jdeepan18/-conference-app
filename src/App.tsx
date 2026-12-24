@@ -61,9 +61,9 @@ function parseHashSurface(): { surface: AppSurface | null; viewMode?: 'desktop' 
 function getInitialSurface(): AppSurface | null {
   const fromHash = parseHashSurface();
   if (fromHash !== null) return fromHash.surface;
-  // When connected to a live backend (e.g., Google Sheets), testers land straight in the Attendee App.
-  // In local demo mode (no backend URL configured), keep the Testing Launcher as default.
-  return APP_ENV.isLiveBackend ? 'attendee' : null;
+  // Default landing surface is the Attendee App (no active event) for tester links.
+  // Use #/test or the "Exit Test" button to open the Testing Launcher.
+  return 'attendee';
 }
 
 function usePersistentState<T>(key: string, fallback: T): [T, React.Dispatch<React.SetStateAction<T>>] {
@@ -108,7 +108,7 @@ export const App: React.FC = () => {
   const [authSession, setAuthSession] = useState<AuthSession | null>(() => loadStoredAuth());
   const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [inActiveConference, setInActiveConference] = useState<boolean>(true);
+  const [inActiveConference, setInActiveConference] = useState<boolean>(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [activeUserEmail, setActiveUserEmail] = useState<string>(MY_PROFILE.email);
@@ -167,9 +167,9 @@ export const App: React.FC = () => {
     } else if (next === 'admin') {
       window.location.hash = '#/admin';
     } else if (next === 'attendee') {
-      window.location.hash = APP_ENV.isLiveBackend ? '#/' : '#/app';
+      window.location.hash = '#/';
     } else {
-      window.location.hash = APP_ENV.isLiveBackend ? '#/test' : '';
+      window.location.hash = '#/test';
     }
   }, []);
 
