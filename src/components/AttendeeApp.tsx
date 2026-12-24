@@ -4124,11 +4124,24 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 </button>
               </div>
               <textarea
-                rows={5}
+                rows={6}
                 value={uploadSchedText}
                 onChange={(e) => setUploadSchedText(e.target.value)}
                 placeholder="Day 1 · 10 Dec 2026&#10;HH:MM-HH:MM | Session Title | Venue | Speaker | Chair: Name&#10;P-01 | Poster Title — Presenter (College)"
-                style={{ padding: 10, borderRadius: 12, border: '1px solid var(--color-border-default)', background: 'var(--color-bg-surface)', fontSize: 12, fontFamily: 'monospace' }}
+                style={{
+                  flexShrink: 0,
+                  minHeight: 140,
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  border: '1px solid var(--color-border-default)',
+                  background: 'var(--color-bg-surface)',
+                  color: 'var(--color-text-primary)',
+                  fontSize: 12.5,
+                  lineHeight: 1.5,
+                  fontFamily: 'monospace',
+                  resize: 'vertical',
+                }}
               />
               {uploadPreview && uploadPreview.stats.sessionCount > 0 && (
                 <div style={{ background: 'var(--color-bg-page)', border: '1px solid var(--color-border-default)', borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
