@@ -274,9 +274,11 @@ function addMinutes(hhmm: string, mins: number): string {
 function classifyCategory(title: string, track?: string): SessionCategory {
   const text = `${title} ${track ?? ''}`.toLowerCase();
   if (/\b(?:poster|board\s*#)\b/.test(text)) return 'poster';
-  if (/\b(?:keynote|plenary|nobel|distinguished\s+lecture)\b/.test(text)) return 'keynote';
-  if (/\b(?:tea|coffee|lunch|break|registration|check-?in|networking\s+break)\b/.test(text)) return 'break';
-  if (/\b(?:inauguration|opening\s+ceremony|closing\s+ceremony|valedictory|gala|dinner|award|panel|ceremony|cultural|clinic)\b/.test(text)) {
+  if (/\b(?:keynote|plenary|nobel|distinguished\s+lecture|invited\s+lecture)\b/.test(text)) return 'keynote';
+  if (/\b(?:tea|hi-?tea|high\s+tea|coffee|refreshments?|breakfast|lunch|dinner|banquet|gala\s+dinner|meal|break|registration|check-?in|networking\s+break)\b/.test(text)) {
+    return 'break';
+  }
+  if (/\b(?:inauguration|opening\s+ceremony|closing\s+ceremony|valedictory|award|panel|ceremony|cultural|clinic)\b/.test(text)) {
     return 'special';
   }
   return 'talk';

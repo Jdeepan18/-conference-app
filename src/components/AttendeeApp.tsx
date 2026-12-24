@@ -237,10 +237,26 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   const [formatFilter, setFormatFilter] = useState<'All' | 'In person' | 'Online'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingProfile, setEditingProfile] = useState(false);
-  const [profileCollege, setProfileCollege] = useState(MY_PROFILE.college);
-  const [profileLocation, setProfileLocation] = useState(MY_PROFILE.location);
-  const [draftCollege, setDraftCollege] = useState(MY_PROFILE.college);
-  const [draftLocation, setDraftLocation] = useState(MY_PROFILE.location);
+  const [profileCollege, setProfileCollege] = useState(() => {
+    try { return window.localStorage.getItem('ph26_profile_college') || MY_PROFILE.college; } catch { return MY_PROFILE.college; }
+  });
+  const [profileLocation, setProfileLocation] = useState(() => {
+    try { return window.localStorage.getItem('ph26_profile_location') || MY_PROFILE.location; } catch { return MY_PROFILE.location; }
+  });
+  const [profileInterests, setProfileInterests] = useState(() => {
+    try { return window.localStorage.getItem('ph26_profile_interests') || 'Photonics, Optical Imaging, Fiber Lasers, Biomedical Optics'; } catch { return 'Photonics, Optical Imaging, Fiber Lasers, Biomedical Optics'; }
+  });
+  const [profilePhone, setProfilePhone] = useState(() => {
+    try { return window.localStorage.getItem('ph26_profile_phone') || ''; } catch { return ''; }
+  });
+  const [profileWebsite, setProfileWebsite] = useState(() => {
+    try { return window.localStorage.getItem('ph26_profile_website') || ''; } catch { return ''; }
+  });
+  const [draftCollege, setDraftCollege] = useState(profileCollege);
+  const [draftLocation, setDraftLocation] = useState(profileLocation);
+  const [draftInterests, setDraftInterests] = useState(profileInterests);
+  const [draftPhone, setDraftPhone] = useState(profilePhone);
+  const [draftWebsite, setDraftWebsite] = useState(profileWebsite);
   const [registerConfOpen, setRegisterConfOpen] = useState(false);
   const [personalConfName, setPersonalConfName] = useState<string>(() => {
     try {
@@ -2069,7 +2085,6 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
 
     if (current.name === 'profile' || (current.name === 'tab' && activeTab === 'profile')) {
       const profileName = myAttendee?.name ?? MY_PROFILE.name;
-      const passId = myAttendee?.id?.toUpperCase() ?? 'PHOT-2026-IITH';
       const accountStatus = myAttendee?.checkedIn ? 'Active · Checked in' : 'Active · Registered';
 
       return (
@@ -2096,6 +2111,9 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                     if (!editingProfile) {
                       setDraftCollege(profileCollege);
                       setDraftLocation(profileLocation);
+                      setDraftInterests(profileInterests);
+                      setDraftPhone(profilePhone);
+                      setDraftWebsite(profileWebsite);
                     }
                     setEditingProfile((v) => !v);
                   }}
@@ -2166,133 +2184,198 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
 
           {!editingProfile ? (
             <>
-              {/* Dark Branded Summary Card (User ID / Account Status) */}
-              <div
-                style={{
-                  background: 'var(--color-bg-brand)',
-                  color: '#ffffff',
-                  borderRadius: 20,
-                  padding: '16px 18px',
-                  boxShadow: 'var(--shadow-raised)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                }}
-              >
+              {/* Research Interests (First & Prominent Academic Profile Card) */}
+              <div className="surface-card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.78)' }}>Pass ID</span>
-                  <span style={{ fontSize: 14, fontWeight: 700, fontFamily: 'monospace' }}>{passId}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.78)' }}>Account Status</span>
-                  <span style={{ fontSize: 14, fontWeight: 700, color: '#a5f3fc' }}>{accountStatus}</span>
-                </div>
-              </div>
-
-              {/* Clean Stacked Action Rows with Mini Card Thumbnails + Chevrons */}
-              <button
-                type="button"
-                className="surface-card"
-                onClick={() => switchTab('wallet')}
-                style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}
-              >
-                <div
-                  style={{
-                    width: 48,
-                    height: 32,
-                    borderRadius: 8,
-                    background: 'var(--color-bg-brand)',
-                    color: '#ffffff',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <PhotonicsMark size={16} />
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>{passId}</div>
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                    Conference Pass · {myAttendee?.tier ?? 'Full Delegate'}
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                    <BookOpen size={15} color="var(--color-action-primary)" /> Research Interests
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftCollege(profileCollege);
+                      setDraftLocation(profileLocation);
+                      setDraftInterests(profileInterests);
+                      setDraftPhone(profilePhone);
+                      setDraftWebsite(profileWebsite);
+                      setEditingProfile(true);
+                    }}
+                    style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-action-primary)' }}
+                  >
+                    Edit
+                  </button>
                 </div>
-                <ChevronRight size={18} style={{ color: 'var(--color-text-secondary)' }} />
-              </button>
-
-              <button
-                type="button"
-                className="surface-card"
-                onClick={() => pushRoute({ name: 'my-qr' })}
-                style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}
-              >
-                <div
-                  style={{
-                    width: 48,
-                    height: 32,
-                    borderRadius: 8,
-                    background: 'var(--color-action-primary-tint)',
-                    color: 'var(--color-action-primary)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <QrCode size={16} />
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                    {myAttendee?.idCardIssued ? 'ID Card Issued' : 'Collect ID Card at Desk A'}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                    {profileCollege} · {profileLocation}
-                  </div>
-                </div>
-                <ChevronRight size={18} style={{ color: 'var(--color-text-secondary)' }} />
-              </button>
-
-              <div className="surface-card" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Portal Roles</span>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  <StatusPill tone="teal">Attendee</StatusPill>
-                  {hasVolunteerRole && <StatusPill tone="green">Volunteer · {myVolunteerName}</StatusPill>}
-                  {hasExhibitorRole && <StatusPill tone="blue">Exhibitor</StatusPill>}
+                  {profileInterests
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .map((interest) => (
+                      <span
+                        key={interest}
+                        style={{
+                          padding: '5px 10px',
+                          borderRadius: 999,
+                          background: 'var(--color-action-primary-tint)',
+                          color: 'var(--color-action-primary)',
+                          fontSize: 12,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {interest}
+                      </span>
+                    ))}
                 </div>
               </div>
+
+              {/* Affiliation & Contact Details */}
+              <div className="surface-card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                  Details &amp; Contact
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-text-primary)' }}>
+                  <GraduationCap size={16} color="var(--color-text-secondary)" />
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{profileCollege}</div>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{profileLocation}</div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-text-primary)' }}>
+                  <Mail size={15} color="var(--color-text-secondary)" />
+                  <span>{activeUserEmail}</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: profilePhone ? 'var(--color-text-primary)' : 'var(--color-text-secondary)' }}>
+                  <Phone size={15} color="var(--color-text-secondary)" />
+                  <span>{profilePhone || 'Add phone number'}</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+                  <ExternalLink size={15} color="var(--color-text-secondary)" />
+                  {safeUrl(profileWebsite) ? (
+                    <a href={safeUrl(profileWebsite)} target="_blank" rel="noreferrer" style={{ color: 'var(--color-action-primary)', fontWeight: 600, textDecoration: 'none' }}>
+                      {profileWebsite.replace(/^https?:\/\//i, '')}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftCollege(profileCollege);
+                        setDraftLocation(profileLocation);
+                        setDraftInterests(profileInterests);
+                        setDraftPhone(profilePhone);
+                        setDraftWebsite(profileWebsite);
+                        setEditingProfile(true);
+                      }}
+                      style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}
+                    >
+                      Add website or Google Scholar link
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Active Organiser Conference Pass (shown only when checked into an active event) */}
+              {inActiveConference && (
+                <>
+                  <button
+                    type="button"
+                    className="surface-card"
+                    onClick={() => switchTab('wallet')}
+                    style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}
+                  >
+                    <div
+                      style={{
+                        width: 48,
+                        height: 32,
+                        borderRadius: 8,
+                        background: 'var(--color-bg-brand)',
+                        color: '#ffffff',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <PhotonicsMark size={16} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                        {CONFERENCE_META.name} Pass
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                        {accountStatus} · {myAttendee?.tier ?? 'Full Delegate'}
+                      </div>
+                    </div>
+                    <ChevronRight size={18} style={{ color: 'var(--color-text-secondary)' }} />
+                  </button>
+
+                  {(hasVolunteerRole || hasExhibitorRole) && (
+                    <div className="surface-card" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Event Roles</span>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {hasVolunteerRole && <StatusPill tone="green">Volunteer · {myVolunteerName}</StatusPill>}
+                        {hasExhibitorRole && <StatusPill tone="blue">Exhibitor</StatusPill>}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </>
           ) : (
-            /* Edit Profile Mode (Clean separated field cards with lock/pencil icons) */
+            /* Edit Profile Mode */
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                setProfileCollege(draftCollege.trim() || profileCollege);
-                setProfileLocation(draftLocation.trim() || profileLocation);
+                const nextCollege = draftCollege.trim() || profileCollege;
+                const nextLocation = draftLocation.trim() || profileLocation;
+                const nextInterests = draftInterests.trim() || profileInterests;
+                const nextPhone = draftPhone.trim();
+                const nextWebsite = draftWebsite.trim();
+                setProfileCollege(nextCollege);
+                setProfileLocation(nextLocation);
+                setProfileInterests(nextInterests);
+                setProfilePhone(nextPhone);
+                setProfileWebsite(nextWebsite);
+                try {
+                  window.localStorage.setItem('ph26_profile_college', nextCollege);
+                  window.localStorage.setItem('ph26_profile_location', nextLocation);
+                  window.localStorage.setItem('ph26_profile_interests', nextInterests);
+                  window.localStorage.setItem('ph26_profile_phone', nextPhone);
+                  window.localStorage.setItem('ph26_profile_website', nextWebsite);
+                } catch {
+                  // Ignore storage errors
+                }
                 setEditingProfile(false);
                 triggerHaptic();
                 showToast('Profile details updated');
               }}
               style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
             >
-              <div className="surface-card" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Legal Name</div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}>{profileName}</div>
+              <div className="surface-card" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Research Interests (comma separated)</div>
+                  <input
+                    type="text"
+                    aria-label="Research interests"
+                    value={draftInterests}
+                    onChange={(e) => setDraftInterests(e.target.value)}
+                    placeholder="Photonics, Fiber Lasers, Optical Imaging"
+                    style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}
+                  />
                 </div>
-                <Lock size={16} style={{ color: 'var(--color-text-tertiary)' }} />
+                <Pencil size={15} style={{ color: 'var(--color-text-secondary)' }} />
               </div>
 
               <div className="surface-card" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Pass ID</div>
-                  <div style={{ fontSize: 14, fontWeight: 600, fontFamily: 'monospace', color: 'var(--color-text-primary)', marginTop: 2 }}>{passId}</div>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Name</div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}>{profileName}</div>
                 </div>
                 <Lock size={16} style={{ color: 'var(--color-text-tertiary)' }} />
               </div>
 
               <div className="surface-card" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Institution</div>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Institution / University</div>
                   <input
                     type="text"
                     aria-label="Institution"
@@ -2312,6 +2395,36 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                     aria-label="Location"
                     value={draftLocation}
                     onChange={(e) => setDraftLocation(e.target.value)}
+                    style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}
+                  />
+                </div>
+                <Pencil size={15} style={{ color: 'var(--color-text-secondary)' }} />
+              </div>
+
+              <div className="surface-card" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Phone</div>
+                  <input
+                    type="tel"
+                    aria-label="Phone"
+                    value={draftPhone}
+                    onChange={(e) => setDraftPhone(e.target.value)}
+                    placeholder="+91 ..."
+                    style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}
+                  />
+                </div>
+                <Pencil size={15} style={{ color: 'var(--color-text-secondary)' }} />
+              </div>
+
+              <div className="surface-card" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Website / Google Scholar</div>
+                  <input
+                    type="url"
+                    aria-label="Website"
+                    value={draftWebsite}
+                    onChange={(e) => setDraftWebsite(e.target.value)}
+                    placeholder="https://..."
                     style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}
                   />
                 </div>
@@ -3600,7 +3713,25 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     const todaySessions = activeSourceSessions.filter((s) => {
       if (inActiveConference && s.day !== selectedDay) return false;
       if (agendaFilter === 'starred' && !starredIds[s.id]) return false;
-      if (categoryFilter !== 'all' && s.category !== categoryFilter) return false;
+      if (categoryFilter !== 'all') {
+        const text = `${s.title} ${s.track ?? ''}`.toLowerCase();
+        if (categoryFilter === 'plenary') {
+          if (s.category !== 'keynote' && !/\b(?:plenary|keynote)\b/.test(text)) return false;
+        } else if (categoryFilter === 'meal') {
+          if (
+            s.category !== 'break' &&
+            !/\b(?:tea|hi-?tea|high\s+tea|coffee|refreshments?|breakfast|lunch|dinner|banquet|meal)\b/.test(text)
+          ) {
+            return false;
+          }
+        } else if (categoryFilter === 'talk') {
+          if (s.category !== 'talk' && !/\b(?:oral|technical\s+session|invited\s+talk|talk|session)\b/.test(text)) {
+            return false;
+          }
+        } else if (s.category !== categoryFilter) {
+          return false;
+        }
+      }
       const q = homeSearch.trim().toLowerCase();
       if (!q) return true;
       return (

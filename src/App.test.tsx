@@ -11,7 +11,9 @@ describe('PHOTONICS 2026 Conference Platform', () => {
 
   it('opens Attendee App with no active event by default, and supports Testing Launcher via #/test', () => {
     render(<App />);
-    expect(screen.getByText(/Pass ID/i)).toBeInTheDocument();
+    expect(screen.getByText(/Research Interests/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Pass ID/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Portal Roles/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Transport$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Nearby$/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Exit to Testing Launcher/i }));
@@ -25,7 +27,9 @@ describe('PHOTONICS 2026 Conference Platform', () => {
     render(<App />);
 
     // Profile is homepage; Transport and Nearby are hidden
-    expect(screen.getByText(/Pass ID/i)).toBeInTheDocument();
+    expect(screen.getByText(/Research Interests/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Pass ID/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Portal Roles/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Transport$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Nearby$/i })).not.toBeInTheDocument();
 
