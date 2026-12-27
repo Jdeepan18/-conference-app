@@ -310,7 +310,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     try { return window.localStorage.getItem('ph26_profile_location') || MY_PROFILE.location; } catch { return MY_PROFILE.location; }
   });
   const [profileInterests, setProfileInterests] = useState(() => {
-    try { return window.localStorage.getItem('ph26_profile_interests') || 'Photonics, Optical Imaging, Fiber Lasers, Biomedical Optics'; } catch { return 'Photonics, Optical Imaging, Fiber Lasers, Biomedical Optics'; }
+    try { return window.localStorage.getItem('ph26_profile_interests') || 'Astrophysics, Adaptive Optics, Exoplanets, Interferometry'; } catch { return 'Astrophysics, Adaptive Optics, Exoplanets, Interferometry'; }
   });
   const [profilePhone, setProfilePhone] = useState(() => {
     try { return window.localStorage.getItem('ph26_profile_phone') || ''; } catch { return ''; }
@@ -449,7 +449,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     email: '',
     college: '',
     location: '',
-    conference: 'PHOTONICS 2026',
+    conference: 'ASTROPHYSICS 2026',
     linkedin: '',
     orcid: '',
     scholar: '',
@@ -775,7 +775,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       college: newContact.college.trim() || 'Independent / Industry',
       location: newContact.location.trim() || 'India',
       role: 'Connection',
-      conference: newContact.conference.trim() || 'PHOTONICS 2026',
+      conference: newContact.conference.trim() || 'ASTROPHYSICS 2026',
       linkedin: newContact.linkedin.trim() || undefined,
       orcid: newContact.orcid.trim() || undefined,
       scholar: newContact.scholar.trim() || undefined,
@@ -789,7 +789,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       email: '',
       college: '',
       location: '',
-      conference: 'PHOTONICS 2026',
+      conference: 'ASTROPHYSICS 2026',
       linkedin: '',
       orcid: '',
       scholar: '',
@@ -807,7 +807,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       email: 'karthik.rao.vit@gmail.com',
       college: 'VIT Vellore',
       location: 'Vellore, Tamil Nadu',
-      conference: 'PHOTONICS 2026',
+      conference: 'ASTROPHYSICS 2026',
       linkedin: 'linkedin.com/in/karthik-rao-photonics',
       orcid: '0000-0002-7741-9920',
       scholar: 'scholar.google.com/citations?user=karthik-rao',
@@ -1063,7 +1063,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               <ChevronLeft size={20} />
             </button>
           )}
-          <h1 className="app-bar-title">{titleMap[key] ?? 'PHOTONICS 2026'}</h1>
+          <h1 className="app-bar-title">{titleMap[key] ?? 'ASTROPHYSICS 2026'}</h1>
         </div>
         {current.name === 'tab' && current.tab === 'wallet' && (
           <button
@@ -1345,7 +1345,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div className="banner-logo-box"><PhotonicsMark size={24} /></div>
               <div>
-                <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', color: '#a5f3fc' }}>OPTICS &amp; PHOTONICS</div>
+                <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', color: '#a5f3fc' }}>ASTROPHYSICS &amp; OPTICS</div>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700 }}>{CONFERENCE_META.name}</div>
                 <div style={{ fontSize: 12, color: '#cce9ef' }}>{CONFERENCE_META.dates} · {CONFERENCE_META.venue}</div>
               </div>
@@ -2553,7 +2553,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                     aria-label="Research interests"
                     value={draftInterests}
                     onChange={(e) => setDraftInterests(e.target.value)}
-                    placeholder="Photonics, Fiber Lasers, Optical Imaging"
+                    placeholder="Astrophysics, Adaptive Optics, Exoplanets"
                     style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)', marginTop: 2 }}
                   />
                 </div>

@@ -364,7 +364,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
         email: parts[4] || '',
         phone: parts[5] || '',
         college: parts[6] || 'Academic Delegate',
-        track: parts[7] || 'General Photonics',
+        track: parts[7] || 'Astrophysics',
       };
     });
     setPosters((prev) => (replaceExisting ? parsed : [...prev, ...parsed]));
@@ -383,7 +383,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
     const csv = [
       'Board,Time,Title,Presenter,Email,Phone,College,Track',
       'Board 25,11:30-12:15,"Integrated Silicon Nitride Frequency Combs",Dr. Priya Nair,priya@iitm.ac.in,+91 98400 11223,IIT Madras,Quantum Optics',
-      'Board 26,11:30-12:15,"Fiber-Optic Biosensor for Rapid Sepsis Detection",Arjun Rao,arjun@iisc.ac.in,+91 99001 44556,IISc Bengaluru,Biophotonics',
+      'Board 26,11:30-12:15,"Adaptive Optics Wavefront Control for Exoplanets",Arjun Rao,arjun@iisc.ac.in,+91 99001 44556,IISc Bengaluru,Adaptive Optics',
     ].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -484,7 +484,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'PHOTONICS2026_Posters_Registrations.csv';
+    a.download = 'ASTROPHYSICS2026_Posters_Registrations.csv';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -2027,7 +2027,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
                 <aside className="org-drawer" aria-label="Organiser menu" onClick={(e) => e.stopPropagation()}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                     <div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-action-primary)' }}>PHOTONICS 2026</div>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-action-primary)' }}>ASTROPHYSICS 2026</div>
                       <div style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 700 }}>Organiser Menu</div>
                     </div>
                     <button
@@ -2076,7 +2076,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
       <div className="desktop-portal">
         <aside className="desktop-sidebar">
           <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-bg-brand)' }}>PHOTONICS 2026</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-bg-brand)' }}>ASTROPHYSICS 2026</div>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, marginTop: 2 }}>
               Organiser Studio
             </div>
@@ -2108,7 +2108,7 @@ export const DesktopPortals: React.FC<DesktopPortalsProps> = ({
 
         <div className="desktop-main">
           <div className="desktop-context-bar">
-            <span style={{ fontSize: 14, fontWeight: 600 }}>PHOTONICS 2026 · Organiser Control</span>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>ASTROPHYSICS 2026 · Organiser Control</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <button
                 type="button"

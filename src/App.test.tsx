@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { App } from './App';
 
-describe('PHOTONICS 2026 Conference Platform', () => {
+describe('ASTROPHYSICS 2026 Conference Platform', () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.location.hash = '';
@@ -20,7 +20,7 @@ describe('PHOTONICS 2026 Conference Platform', () => {
     expect(screen.getByText(/Testing Launcher/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /No Active Event/i }));
     fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
-    expect(screen.getByText(/PHOTONICS 2026/i)).toBeInTheDocument();
+    expect(screen.getByText(/ASTROPHYSICS 2026/i)).toBeInTheDocument();
   });
 
   it('supports No Active Event mode, personal schedule PDF v1 -> v2 upload, and hides Transport/Nearby', () => {
