@@ -364,21 +364,21 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   >(null);
   const [personalConfName, setPersonalConfName] = useState<string>(() => {
     try {
-      return window.localStorage.getItem('ph26_personal_conf_name') || '';
+      return window.localStorage.getItem(cleanMode ? 'astro26_clean_personal_conf_name' : 'ph26_personal_conf_name') || '';
     } catch {
       return '';
     }
   });
   const [personalScheduleVersion, setPersonalScheduleVersion] = useState<number>(() => {
     try {
-      return Number(window.localStorage.getItem('ph26_personal_sched_ver') || '0');
+      return Number(window.localStorage.getItem(cleanMode ? 'astro26_clean_personal_sched_ver' : 'ph26_personal_sched_ver') || '0');
     } catch {
       return 0;
     }
   });
   const [personalSessions, setPersonalSessions] = useState<ConferenceSession[]>(() => {
     try {
-      const raw = window.localStorage.getItem('ph26_personal_sessions_v1');
+      const raw = window.localStorage.getItem(cleanMode ? 'astro26_clean_personal_sessions_v1' : 'ph26_personal_sessions_v1');
       if (raw) return JSON.parse(raw) as ConferenceSession[];
     } catch {
       // Ignore storage errors
@@ -387,7 +387,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   });
   const [personalPosters, setPersonalPosters] = useState<PosterItem[]>(() => {
     try {
-      const raw = window.localStorage.getItem('ph26_personal_posters_v1');
+      const raw = window.localStorage.getItem(cleanMode ? 'astro26_clean_personal_posters_v1' : 'ph26_personal_posters_v1');
       if (raw) return JSON.parse(raw) as PosterItem[];
     } catch {
       // Ignore storage errors
@@ -650,10 +650,10 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     setPersonalSessions(parsed);
     setPersonalPosters(result.posters);
     try {
-      window.localStorage.setItem('ph26_personal_conf_name', cleanName);
-      window.localStorage.setItem('ph26_personal_sched_ver', String(nextVer));
-      window.localStorage.setItem('ph26_personal_sessions_v1', JSON.stringify(parsed));
-      window.localStorage.setItem('ph26_personal_posters_v1', JSON.stringify(result.posters));
+      window.localStorage.setItem(cleanMode ? 'astro26_clean_personal_conf_name' : 'ph26_personal_conf_name', cleanName);
+      window.localStorage.setItem(cleanMode ? 'astro26_clean_personal_sched_ver' : 'ph26_personal_sched_ver', String(nextVer));
+      window.localStorage.setItem(cleanMode ? 'astro26_clean_personal_sessions_v1' : 'ph26_personal_sessions_v1', JSON.stringify(parsed));
+      window.localStorage.setItem(cleanMode ? 'astro26_clean_personal_posters_v1' : 'ph26_personal_posters_v1', JSON.stringify(result.posters));
     } catch {
       // Ignore storage errors
     }
@@ -2476,19 +2476,47 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 {activeUserEmail}
               </div>
               {onSignOut && (
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  style={{
-                    marginTop: 6,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: 'var(--color-text-secondary)',
-                    textDecoration: 'underline',
-                  }}
-                >
-                  Sign out / edit initial details
-                </button>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap', marginTop: 6 }}>
+                  <button
+                    type="button"
+                    onClick={onSignOut}
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: 'var(--color-text-secondary)',
+                      textDecoration: 'underline',
+                    }}
+                  >
+                    Sign out / edit initial details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!window.confirm('Reset all local data (profile, schedule, wallet, contacts) and start fresh?')) return;
+                      try {
+                        Object.keys(window.localStorage)
+                          .filter((k) => /^(ph26_|astro26_|photonics_)/.test(k))
+                          .forEach((k) => window.localStorage.removeItem(k));
+                        window.sessionStorage.clear();
+                      } catch {
+                        // ignore
+                      }
+                      if ('caches' in window) {
+                        void caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).finally(() => globalThis.location.reload());
+                      } else {
+                        globalThis.location.reload();
+                      }
+                    }}
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: 'var(--color-danger, #b91c1c)',
+                      textDecoration: 'underline',
+                    }}
+                  >
+                    Reset all app data
+                  </button>
+                </div>
               )}
             </div>
           </div>
