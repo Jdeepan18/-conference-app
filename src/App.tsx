@@ -386,7 +386,7 @@ export const App: React.FC = () => {
                 onClick={() => setInActiveConference((prev) => !prev)}
                 style={{ flex: '1 1 180px', minHeight: 42, borderRadius: 12, fontSize: 12 }}
               >
-                {inActiveConference ? 'Event: PHOTONICS 2026' : 'No Active Event (Profile · Wallet · QR)'}
+                {inActiveConference ? 'Event: ASTROPHYSICS 2026' : 'No Active Event (Profile · Wallet · QR)'}
               </button>
               <button
                 type="button"
