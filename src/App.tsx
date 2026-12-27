@@ -112,33 +112,33 @@ export const App: React.FC = () => {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [activeUserEmail, setActiveUserEmail] = useState<string>(MY_PROFILE.email);
-  const [attendees, setAttendees] = usePersistentState<AttendeeRecord[]>('ph26_attendees_v3', INITIAL_ATTENDEES);
-  const [sessions, setSessions] = usePersistentState<ConferenceSession[]>('ph26_sessions_v2', DAY_1_SESSIONS);
-  const [posters, setPosters] = usePersistentState<PosterItem[]>('ph26_posters_v3', INITIAL_POSTERS);
+  const [attendees, setAttendees] = usePersistentState<AttendeeRecord[]>('astro26_attendees_v1', INITIAL_ATTENDEES);
+  const [sessions, setSessions] = usePersistentState<ConferenceSession[]>('astro26_sessions_v1', DAY_1_SESSIONS);
+  const [posters, setPosters] = usePersistentState<PosterItem[]>('astro26_posters_v1', INITIAL_POSTERS);
   const [transportRoutes, setTransportRoutes] = usePersistentState<TransportRoute[]>(
-    'ph26_transport_v2',
+    'astro26_transport_v1',
     TRANSPORT_ROUTES
   );
-  const [nearbySpots, setNearbySpots] = usePersistentState<NearbySpot[]>('ph26_nearby_v2', NEARBY_SPOTS);
-  const [venues, setVenues] = usePersistentState<CampusVenue[]>('ph26_venues_v1', CAMPUS_VENUES);
+  const [nearbySpots, setNearbySpots] = usePersistentState<NearbySpot[]>('astro26_nearby_v1', NEARBY_SPOTS);
+  const [venues, setVenues] = usePersistentState<CampusVenue[]>('astro26_venues_v1', CAMPUS_VENUES);
   const [volunteerShifts, setVolunteerShifts] = usePersistentState<VolunteerShift[]>(
-    'ph26_shifts_v3',
+    'astro26_shifts_v1',
     INITIAL_VOLUNTEER_SHIFTS
   );
   const [volunteerCheckIns, setVolunteerCheckIns] = usePersistentState<VolunteerCheckIn[]>(
-    'ph26_vol_checkins_v1',
+    'astro26_vol_checkins_v1',
     INITIAL_VOLUNTEER_CHECKINS
   );
-  const [roleInvites, setRoleInvites] = usePersistentState<RoleInvite[]>('ph26_invites_v4', INITIAL_ROLE_INVITES);
-  const [exhibitionMap, setExhibitionMap] = usePersistentState<string | null>('ph26_expo_map_v1', null);
-  const [idCardAccess, setIdCardAccess] = usePersistentState<IdCardAccess>('ph26_idcard_access_v1', 'everyone');
-  const [stays, setStays] = usePersistentState<StayAssignment[]>('ph26_stays_v3', INITIAL_STAYS);
+  const [roleInvites, setRoleInvites] = usePersistentState<RoleInvite[]>('astro26_invites_v1', INITIAL_ROLE_INVITES);
+  const [exhibitionMap, setExhibitionMap] = usePersistentState<string | null>('astro26_expo_map_v1', null);
+  const [idCardAccess, setIdCardAccess] = usePersistentState<IdCardAccess>('astro26_idcard_access_v1', 'everyone');
+  const [stays, setStays] = usePersistentState<StayAssignment[]>('astro26_stays_v1', INITIAL_STAYS);
   const [discordMessages, setDiscordMessages] = usePersistentState<DiscordMessage[]>(
-    'ph26_discord_v3',
+    'astro26_discord_v1',
     INITIAL_DISCORD_MESSAGES
   );
   const [platformConferences, setPlatformConferences] = usePersistentState<PlatformConference[]>(
-    'ph26_conferences_v2',
+    'astro26_conferences_v1',
     INITIAL_PLATFORM_CONFERENCES
   );
 

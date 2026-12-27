@@ -127,7 +127,7 @@ type Route =
   | { name: 'volunteer-chat' }
   | { name: 'all-passes' };
 
-const CONTACTS_STORAGE_KEY = 'photonics26_contacts_v1';
+const CONTACTS_STORAGE_KEY = 'astro26_contacts_v1';
 
 type MySessionRole = 'presenter' | 'poster' | 'chair';
 
@@ -244,7 +244,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   const [starredPosterIds, setStarredPosterIds] = useState<Record<string, boolean>>({});
   const [starredIds, setStarredIds] = useState<Record<string, boolean>>(() => {
     try {
-      const raw = window.localStorage.getItem('photonics_starred_v1');
+      const raw = window.localStorage.getItem('astro26_starred_v1');
       if (raw) return JSON.parse(raw) as Record<string, boolean>;
     } catch {
       // Ignore storage errors
@@ -386,7 +386,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   const [selectedWalletPassId, setSelectedWalletPassId] = useState<string>('current');
   const [attendedConfs, setAttendedConfs] = useState<AttendedConference[]>(() => {
     try {
-      const raw = window.localStorage.getItem('photonics_attended_confs_v1');
+      const raw = window.localStorage.getItem('astro26_attended_confs_v1');
       if (raw) return JSON.parse(raw) as AttendedConference[];
     } catch {
       // Ignore storage errors
@@ -468,7 +468,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('photonics_attended_confs_v1', JSON.stringify(attendedConfs));
+      window.localStorage.setItem('astro26_attended_confs_v1', JSON.stringify(attendedConfs));
     } catch {
       // Ignore storage errors
     }
@@ -553,7 +553,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('photonics_starred_v1', JSON.stringify(starredIds));
+      window.localStorage.setItem('astro26_starred_v1', JSON.stringify(starredIds));
     } catch {
       // Ignore storage errors
     }
