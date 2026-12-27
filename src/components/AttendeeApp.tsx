@@ -83,11 +83,15 @@ import { ExhibitionMapView } from './ExhibitionMapView';
 import { parseScheduleText, type ParsedScheduleResult } from '../utils/pdfScheduleParser';
 import { FileDropZone } from './FileDropZone';
 import { QrScanner } from './LazyQrScanner';
+import type { AttendeeProfileInput } from './AttendeeSignIn';
 
 interface AttendeeAppProps {
   activeUserEmail: string;
   setActiveUserEmail: (email: string) => void;
   inActiveConference?: boolean;
+  userProfile?: AttendeeProfileInput | null;
+  cleanMode?: boolean;
+  onSignOut?: () => void;
   attendees: AttendeeRecord[];
   setAttendees: React.Dispatch<React.SetStateAction<AttendeeRecord[]>>;
   sessions: ConferenceSession[];
@@ -214,7 +218,24 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   setDiscordMessages,
   platformConferences,
   setPlatformConferences,
+  userProfile,
+  cleanMode = false,
+  onSignOut,
 }) => {
+  const effectiveProfile = userProfile
+    ? {
+        name: userProfile.name,
+        email: userProfile.email,
+        phone: userProfile.phone || '',
+        college: userProfile.college || '',
+        location: userProfile.location || '',
+        role: userProfile.role || 'Delegate',
+        researchFocus: userProfile.researchFocus || '',
+        linkedin: '',
+        orcid: '',
+        scholar: '',
+      }
+    : MY_PROFILE;
   const isVolOnLaunch = roleInvites.some(
     (i) => i.email.toLowerCase() === activeUserEmail.trim().toLowerCase() && i.role === 'volunteer'
   );
@@ -304,15 +325,19 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileCollege, setProfileCollege] = useState(() => {
+    if (userProfile) return userProfile.college;
     try { return window.localStorage.getItem('ph26_profile_college') || MY_PROFILE.college; } catch { return MY_PROFILE.college; }
   });
   const [profileLocation, setProfileLocation] = useState(() => {
+    if (userProfile) return userProfile.location;
     try { return window.localStorage.getItem('ph26_profile_location') || MY_PROFILE.location; } catch { return MY_PROFILE.location; }
   });
   const [profileInterests, setProfileInterests] = useState(() => {
+    if (userProfile) return userProfile.researchFocus;
     try { return window.localStorage.getItem('ph26_profile_interests') || 'Astrophysics, Adaptive Optics, Exoplanets, Interferometry'; } catch { return 'Astrophysics, Adaptive Optics, Exoplanets, Interferometry'; }
   });
   const [profilePhone, setProfilePhone] = useState(() => {
+    if (userProfile) return userProfile.phone;
     try { return window.localStorage.getItem('ph26_profile_phone') || ''; } catch { return ''; }
   });
   const [profileWebsite, setProfileWebsite] = useState(() => {
@@ -385,6 +410,15 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   const [contactSearch, setContactSearch] = useState('');
   const [selectedWalletPassId, setSelectedWalletPassId] = useState<string>('current');
   const [attendedConfs, setAttendedConfs] = useState<AttendedConference[]>(() => {
+    if (cleanMode) {
+      try {
+        const raw = window.localStorage.getItem('astro26_clean_attended_v1');
+        if (raw) return JSON.parse(raw) as AttendedConference[];
+      } catch {
+        // Ignore
+      }
+      return [];
+    }
     try {
       const raw = window.localStorage.getItem('astro26_attended_confs_v1');
       if (raw) return JSON.parse(raw) as AttendedConference[];
@@ -457,6 +491,15 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   });
 
   const [contacts, setContacts] = useState<SavedContact[]>(() => {
+    if (cleanMode) {
+      try {
+        const raw = window.localStorage.getItem('astro26_clean_contacts_v1');
+        if (raw) return JSON.parse(raw) as SavedContact[];
+      } catch {
+        // Ignore
+      }
+      return [];
+    }
     try {
       const raw = window.localStorage.getItem(CONTACTS_STORAGE_KEY);
       if (raw) return JSON.parse(raw) as SavedContact[];
@@ -468,11 +511,11 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('astro26_attended_confs_v1', JSON.stringify(attendedConfs));
+      window.localStorage.setItem(cleanMode ? 'astro26_clean_attended_v1' : 'astro26_attended_confs_v1', JSON.stringify(attendedConfs));
     } catch {
       // Ignore storage errors
     }
-  }, [attendedConfs]);
+  }, [attendedConfs, cleanMode]);
 
   const openAddConference = () => {
     setDraftConf({
@@ -672,7 +715,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(CONTACTS_STORAGE_KEY, JSON.stringify(contacts));
+      window.localStorage.setItem(cleanMode ? 'astro26_clean_contacts_v1' : CONTACTS_STORAGE_KEY, JSON.stringify(contacts));
     } catch {
       // Ignore storage errors
     }
@@ -1045,7 +1088,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     if (current.name === 'tab' && current.tab === 'today') {
       const stayEnding = myStay?.status === 'Ending soon';
       const hasAlert = stayEnding || (hasVolunteerRole && myMentions.length > 0);
-      const displayName = myAttendee?.name ?? MY_PROFILE.name;
+      const displayName = myAttendee?.name ?? effectiveProfile.name;
       return (
         <header className="app-bar" style={{ minHeight: 58, padding: '6px 16px' }}>
           <button
@@ -1078,7 +1121,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 {displayName}
               </div>
               <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', lineHeight: 1.2 }}>
-                {MY_PROFILE.location}
+                {profileLocation || effectiveProfile.location || effectiveProfile.college}
               </div>
             </div>
           </button>
@@ -2352,7 +2395,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     }
 
     if (current.name === 'profile' || (current.name === 'tab' && activeTab === 'profile')) {
-      const profileName = myAttendee?.name ?? MY_PROFILE.name;
+      const profileName = myAttendee?.name ?? effectiveProfile.name;
       const accountStatus = myAttendee?.checkedIn ? 'Active · Checked in' : 'Active · Registered';
 
       return (
@@ -2413,6 +2456,21 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
                 {activeUserEmail}
               </div>
+              {onSignOut && (
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  style={{
+                    marginTop: 6,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: 'var(--color-text-secondary)',
+                    textDecoration: 'underline',
+                  }}
+                >
+                  Sign out / edit initial details
+                </button>
+              )}
             </div>
           </div>
 
@@ -2852,8 +2910,10 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: 17, fontWeight: 700 }}>{MY_PROFILE.name}</div>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.88)' }}>{MY_PROFILE.college} · {MY_PROFILE.location}</div>
+                <div style={{ fontSize: 17, fontWeight: 700 }}>{effectiveProfile.name}</div>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.88)' }}>
+                  {[profileCollege || effectiveProfile.college, profileLocation || effectiveProfile.location].filter(Boolean).join(' · ') || 'Attendee'}
+                </div>
               </div>
             </div>
             <div style={{ padding: '24px 20px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
@@ -2865,16 +2925,16 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
                   <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>PHONE</div>
-                  <div style={{ fontSize: 13, fontWeight: 600 }}>{MY_PROFILE.phone}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600 }}>{profilePhone || effectiveProfile.phone || 'Not added'}</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>GMAIL</div>
-                  <div style={{ fontSize: 13, fontWeight: 600 }}>{activeUserEmail}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>EMAIL</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, wordBreak: 'break-all' }}>{activeUserEmail}</div>
                 </div>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--color-action-primary)', display: 'flex', alignItems: 'center', gap: 6 }}><Linkedin size={13} /> {MY_PROFILE.linkedin}</div>
-              <div style={{ fontSize: 12, color: 'var(--green-600)', display: 'flex', alignItems: 'center', gap: 6 }}><BookOpen size={13} /> ORCID: {MY_PROFILE.orcid}</div>
-              <div style={{ fontSize: 12, color: 'var(--color-bg-brand)', display: 'flex', alignItems: 'center', gap: 6 }}><GraduationCap size={13} /> {MY_PROFILE.scholar}</div>
+              {effectiveProfile.linkedin && <div style={{ fontSize: 12, color: 'var(--color-action-primary)', display: 'flex', alignItems: 'center', gap: 6 }}><Linkedin size={13} /> {effectiveProfile.linkedin}</div>}
+              {effectiveProfile.orcid && <div style={{ fontSize: 12, color: 'var(--green-600)', display: 'flex', alignItems: 'center', gap: 6 }}><BookOpen size={13} /> ORCID: {effectiveProfile.orcid}</div>}
+              {effectiveProfile.scholar && <div style={{ fontSize: 12, color: 'var(--color-bg-brand)', display: 'flex', alignItems: 'center', gap: 6 }}><GraduationCap size={13} /> {effectiveProfile.scholar}</div>}
             </div>
           </div>
           <button type="button" className="tactile-btn btn-primary" style={{ width: '100%', height: 46 }} onClick={() => setAddContactOpen(true)}>
@@ -3434,7 +3494,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               <QrPattern size={160} value={`CONNECT:${activeUserEmail}`} />
             </div>
             <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
-              {myAttendee?.name ?? MY_PROFILE.name} · {activeUserEmail}
+              {myAttendee?.name ?? effectiveProfile.name} · {activeUserEmail}
             </div>
             <button
               type="button"

@@ -9,22 +9,28 @@ describe('ASTROPHYSICS 2026 Conference Platform', () => {
     window.location.hash = '';
   });
 
-  it('opens Attendee App with no active event by default, and supports Testing Launcher via #/test', () => {
+  it('shows clean Attendee Sign-In page by default with zero demo data, and supports Testing Launcher via #/test', () => {
     render(<App />);
-    expect(screen.getByText(/Research Interests/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Pass ID/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Portal Roles/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Sign in & set up profile/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Asha Raman/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Testing Mode/i)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Full name/i), { target: { value: 'Dr. Ananya Rao' } });
+    fireEvent.change(screen.getByLabelText(/Email address/i), { target: { value: 'ananya.rao@example.edu' } });
+    fireEvent.change(screen.getByLabelText(/College \/ Institution/i), { target: { value: 'IISc Bengaluru' } });
+    fireEvent.click(screen.getByRole('button', { name: /Get Started/i }));
+
+    expect(screen.getByText(/Dr\. Ananya Rao/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Asha Raman/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Testing Mode/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Transport$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Nearby$/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Exit to Testing Launcher/i }));
-    expect(screen.getByText(/Testing Launcher/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /No Active Event/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
-    expect(screen.getByText(/ASTROPHYSICS 2026/i)).toBeInTheDocument();
   });
 
   it('supports No Active Event mode, personal schedule PDF v1 -> v2 upload, and hides Transport/Nearby', () => {
+    window.location.hash = '#/test';
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Open Attendee App/i }));
 
     // Profile is homepage; Transport and Nearby are hidden
     expect(screen.getByText(/Research Interests/i)).toBeInTheDocument();

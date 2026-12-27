@@ -1,6 +1,12 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Cloud, LogOut, Monitor, Moon, RefreshCw, ShieldCheck, Smartphone, Sun, User, Wifi, WifiOff } from 'lucide-react';
 import { AttendeeApp } from './components/AttendeeApp';
+import {
+  AttendeeSignIn,
+  type AttendeeProfileInput,
+  clearStoredUserProfile,
+  loadStoredUserProfile,
+} from './components/AttendeeSignIn';
 import type { PortalKind } from './components/DesktopPortals';
 import { GoogleSignInGate } from './components/GoogleSignInGate';
 import { DemoBadge, OfflineBanner, PhotonicsMark, SkeletonBlock } from './components/Primitives';
@@ -101,6 +107,11 @@ export const App: React.FC = () => {
 
   const initialHashRoute = parseHashSurface();
   const [surface, setSurface] = useState<AppSurface | null>(() => getInitialSurface());
+  const [testMode, setTestMode] = useState<boolean>(() => {
+    const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
+    return raw === 'test' || raw === 'launcher' || raw === 'organiser' || raw === 'organizer' || raw === 'admin';
+  });
+  const [userProfile, setUserProfile] = useState<AttendeeProfileInput | null>(() => loadStoredUserProfile());
   const [previewFromOrganiser, setPreviewFromOrganiser] = useState(false);
   const [organiserViewMode, setOrganiserViewMode] = useState<'desktop' | 'app'>(
     initialHashRoute?.viewMode ?? (APP_ENV.isLiveBackend ? 'desktop' : 'app')
@@ -152,6 +163,10 @@ export const App: React.FC = () => {
       const next = parseHashSurface();
       if (next === null) return;
       if (next.viewMode) setOrganiserViewMode(next.viewMode);
+      const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
+      if (raw === 'test' || raw === 'launcher' || raw === 'organiser' || raw === 'organizer' || raw === 'admin') {
+        setTestMode(true);
+      }
       setPreviewFromOrganiser(false);
       setSurface(next.surface);
     };
@@ -488,8 +503,22 @@ export const App: React.FC = () => {
     );
   }
 
+  // Public link (#/ or #/app): show clean Attendee Sign-In page first when no profile is saved yet
+  if (!testMode && surface === 'attendee' && !userProfile) {
+    return (
+      <AttendeeSignIn
+        onComplete={(profile) => {
+          setUserProfile(profile);
+          setActiveUserEmail(profile.email);
+          setInActiveConference(false);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="app-shell">
+      {testMode && (
       <div
         style={{
           background: '#0F1B26',
@@ -592,6 +621,7 @@ export const App: React.FC = () => {
           </button>
         </div>
       </div>
+      )}
 
       {isOffline && (
         <OfflineBanner
@@ -602,9 +632,20 @@ export const App: React.FC = () => {
 
       {surface === 'attendee' ? (
         <AttendeeApp
-          activeUserEmail={activeUserEmail}
+          activeUserEmail={!testMode && userProfile ? userProfile.email : activeUserEmail}
           setActiveUserEmail={setActiveUserEmail}
-          inActiveConference={inActiveConference}
+          inActiveConference={testMode ? inActiveConference : false}
+          userProfile={!testMode ? userProfile : null}
+          cleanMode={!testMode}
+          onSignOut={
+            !testMode
+              ? () => {
+                  clearStoredUserProfile();
+                  setUserProfile(null);
+                  setActiveUserEmail('');
+                }
+              : undefined
+          }
           attendees={attendees}
           setAttendees={setAttendees}
           sessions={sessions}
