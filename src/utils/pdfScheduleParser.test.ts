@@ -191,4 +191,56 @@ Page 2 of 2`;
     expect(result.sessions[0].venue).toBe('Main Auditorium');
     expect(result.sessions[0].chair).toBe('Dr. Y');
   });
+
+  it('strips slot codes and promotes multi-line Title, Category, Venue, Speaker, and Chair from table PDFs', () => {
+    const raw = `
+PHOTONICS 2026 · DAY 0 (Pre-conference)
+Wednesday, 9 December 2026
+REG 08:00 – 09:00 Registration opens (08:00 onwards)
+INA 09:00 – 10:00
+CEREMONY
+Inauguration
+Auditorium 1
+PLN 10:00 – 11:00
+PLENARY LECTURE (NOBEL LAUREATE)
+Title: From Nonlinear Optics to High-Intensity Laser Physics
+Prof. Donna Strickland
+University of Waterloo, Canada
+Chair: Prof. B S Murty, Director IIT Hyderabad
+TB1 11:00 – 11:30 Tea Break
+LUN 13:00 – 14:00 Lunch Break
+DIN 19:00 – 20:30 SPECIAL EVENT
+Dinner
+    `.trim();
+
+    const result = parseScheduleText(raw);
+    expect(result.sessions).toHaveLength(6);
+
+    const reg = result.sessions[0];
+    expect(reg.title).toBe('Registration opens (08:00 onwards)');
+    expect(reg.category).toBe('break');
+
+    const ina = result.sessions[1];
+    expect(ina.title).toBe('Inauguration');
+    expect(ina.venue).toBe('Auditorium 1');
+    expect(ina.category).toBe('special');
+
+    const pln = result.sessions[2];
+    expect(pln.title).toBe('From Nonlinear Optics to High-Intensity Laser Physics');
+    expect(pln.speaker).toBe('Prof. Donna Strickland');
+    expect(pln.chair).toContain('Prof. B S Murty');
+    expect(pln.category).toBe('keynote');
+
+    const tb1 = result.sessions[3];
+    expect(tb1.title).toBe('Tea Break');
+    expect(tb1.category).toBe('break');
+
+    const lun = result.sessions[4];
+    expect(lun.title).toBe('Lunch Break');
+    expect(lun.category).toBe('break');
+
+    const din = result.sessions[5];
+    expect(din.title).toBe('Dinner');
+    expect(din.category).toBe('break');
+  });
 });

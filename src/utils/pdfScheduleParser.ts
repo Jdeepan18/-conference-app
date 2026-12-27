@@ -130,7 +130,9 @@ export async function extractTextFromFile(file: File): Promise<string> {
         items.length >= 2 &&
         items.some((it, idx) => idx > 0 && it.x - (items[idx - 1].x + items[idx - 1].w) > 36);
 
-      if (hasLeft && hasRight && bigGap) {
+      const lineTextRaw = items.map((it) => it.str).join(' ').replace(/\s+/g, ' ').trim();
+      const hasTableTime = TIME_RANGE_RE.test(lineTextRaw);
+      if (hasLeft && hasRight && bigGap && !hasTableTime && items.length <= 4) {
         const leftText = items.filter((it) => it.x < midX - 5).map((it) => it.str).join(' ').trim();
         const rightText = items.filter((it) => it.x >= midX - 5).map((it) => it.str).join(' ').trim();
         if (leftText) leftBuf.push(leftText);
@@ -200,7 +202,27 @@ const VENUE_KEYWORD_RE =
 
 const TRACK_HEADER_RE = /^track\s+[A-Z0-9]+\s*[-–—:]\s*(.+)$/i;
 
-const PERSON_PREFIX_RE = /\b(?:prof\.?|dr\.?|mr\.?|mrs\.?|ms\.?|er\.?)\s+[A-Z][a-zA-Z.'-]*(?:\s+[A-Z][a-zA-Z.'-]*){0,3}/;
+const SLOT_CODE_RE = /^(?:[A-Z]{2,4}\d?|[A-C]\dB?|SP\d)$/;
+const CATEGORY_BANNER_RE =
+  /^(?:ceremony|plenary\s+lecture(?:\s*\([^)]*\))?|plenary\s+talk(?:\s*\([^)]*\))?(?:\s*[–—-]\s*online)?|tutorial\s+lecture|joint\s+lecture|special\s+event|poster\s+session|industry\s+focus|keynote\s+lecture|invited\s+talk|oral\s+talk)$/i;
+const TITLE_LABEL_RE = /^title\s*[:\-–—]\s*(.+)$/i;
+const STANDALONE_VENUE_RE =
+  /^(?:(?:main|new|old|grand|seminar|lecture|poster|exhibition|dining|conference)\s+)*(?:auditorium|aud\.?|hall|room|rm\.?|foyer|lobby|lawn|exhibition\s+area)(?:\s*[-#]?\s*[A-Za-z0-9]+(?:\s*\([^)]+\))?)?$/i;
+
+function stripSlotCode(text: string): { code?: string; rest: string } {
+  const tokens = text.trim().split(/\s+/);
+  if (tokens.length > 0 && SLOT_CODE_RE.test(tokens[0])) {
+    return { code: tokens[0], rest: tokens.slice(1).join(' ').trim() };
+  }
+  return { rest: text.trim() };
+}
+
+function isPlaceholderTitle(title: string): boolean {
+  const t = title.trim();
+  return !t || t === 'Session' || SLOT_CODE_RE.test(t);
+}
+
+const PERSON_PREFIX_RE = /\b(?:Prof\.?|Dr\.?|Mr\.?|Mrs\.?|Ms\.?|Er\.?)\s+[A-Z][a-zA-Z.'-]*(?:\s+[A-Z][a-zA-Z.'-]*){0,3}/i;
 
 const POSTER_ITEM_RE =
   /^(?:[-•*·]\s*)?(?:poster\s*(?:id|no\.?|#)?\s*[:\-]?\s*|board\s*(?:no\.?|#)?\s*[:\-]?\s*|paper\s*(?:id|no\.?|#)\s*[:\-]?\s*|\[?\bP\s*[-#]?\s*\d{1,3}\b\]?\s*[:\-–—.]?\s*)/i;
@@ -718,7 +740,12 @@ export function parseScheduleText(rawText: string, defaultDay: 0 | 1 | 2 | 3 | 4
     if (timeMatch) {
       const { start, end } = normalizeTimeRange(timeMatch[1] || timeMatch[3] || '09:00', timeMatch[2]);
       let rest = line.replace(timeMatch[0], ' ').replace(/^[\s\-–—:|]+/, '').trim();
-      if (!rest) continue;
+
+      // Strip leading table slot code (e.g. "REG", "INA", "PLN", "TB1", "TUA", "LUN", "DIN", "A1")
+      const { code: slotCode, rest: withoutCode } = stripSlotCode(rest);
+      rest = withoutCode;
+
+      if (!rest && !slotCode) continue;
 
       const chairRes = extractChairFromText(rest, chairLabelRe);
       rest = chairRes.rest;
@@ -727,18 +754,24 @@ export function parseScheduleText(rawText: string, defaultDay: 0 | 1 | 2 | 3 | 4
       const speakerRes = extractSpeakerFromText(rest);
       rest = speakerRes.rest;
 
-      const title = cleanField(rest) || 'Session';
+      let title = cleanField(rest) || 'Session';
+      let track: string | undefined;
+      if (CATEGORY_BANNER_RE.test(title)) {
+        track = title;
+        title = 'Session';
+      }
       const venue = venueRes.venue || activeTrackVenue || 'Main Hall';
-      const category = classifyCategory(title);
+      const category = classifyCategory(title, track);
 
       const session: ConferenceSession = {
-        id: `pers-${sessions.length}-${title.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 12)}`,
-        indexLabel: `${sessions.length + 1}`,
+        id: `pers-${sessions.length}-${(slotCode ?? title).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 12)}`,
+        indexLabel: slotCode ?? `${sessions.length + 1}`,
         day: currentDay,
         start,
         end,
         title,
         venue,
+        track,
         speaker: speakerRes.speaker,
         chair: chairRes.chair,
         category,
@@ -760,8 +793,31 @@ export function parseScheduleText(rawText: string, defaultDay: 0 | 1 | 2 | 3 | 4
       continue;
     }
 
-    // 7. Continuation line belonging to the previous session (e.g., "Moderator: Dr. X", "Speaker: Prof. Y", "Programme Anchor: Dr. Z")
+    // 7. Continuation line belonging to the previous session (e.g., "Title: ...", "CEREMONY", "Inauguration", "Auditorium 1", "Moderator: Dr. X")
     if (lastSession && !inPosterBlock) {
+      // Explicit "Title: ..." always promotes the real talk title
+      const titleLabelMatch = line.match(TITLE_LABEL_RE);
+      if (titleLabelMatch) {
+        const nextTitle = cleanField(titleLabelMatch[1]);
+        if (nextTitle) {
+          lastSession.title = nextTitle;
+          lastSession.category = classifyCategory(lastSession.title, lastSession.track);
+          lastSession.accentColor = CATEGORY_ACCENT[lastSession.category];
+          continue;
+        }
+      }
+
+      // Category banners like "CEREMONY", "PLENARY LECTURE", "SPECIAL EVENT", "TUTORIAL LECTURE"
+      if (CATEGORY_BANNER_RE.test(line)) {
+        lastSession.track = lastSession.track ? `${lastSession.track} · ${line}` : line;
+        lastSession.category = classifyCategory(lastSession.title, lastSession.track);
+        lastSession.accentColor = CATEGORY_ACCENT[lastSession.category];
+        if (lastSession.category === 'poster') {
+          inPosterBlock = true;
+        }
+        continue;
+      }
+
       const chairRes = extractChairFromText(line, chairLabelRe);
       if (chairRes.chair) {
         lastSession.chair = lastSession.chair ? `${lastSession.chair}; ${chairRes.chair}` : chairRes.chair;
@@ -775,6 +831,18 @@ export function parseScheduleText(rawText: string, defaultDay: 0 | 1 | 2 | 3 | 4
       const venueRes = extractVenueFromText(line);
       if (venueRes.venue && VENUE_LABEL_RE.test(line)) {
         lastSession.venue = venueRes.venue;
+        continue;
+      }
+      // Standalone venue line like "Auditorium 1" or "Poster Hall"
+      if (STANDALONE_VENUE_RE.test(line) && line.length < 48) {
+        lastSession.venue = cleanField(line) ?? lastSession.venue;
+        continue;
+      }
+      // If the session only had a slot code (e.g. INA, PLN, TB1, LUN, DIN), promote this line as the real title!
+      if (isPlaceholderTitle(lastSession.title) && !PERSON_PREFIX_RE.test(line) && line.length <= 120) {
+        lastSession.title = cleanField(line) ?? lastSession.title;
+        lastSession.category = classifyCategory(lastSession.title, lastSession.track);
+        lastSession.accentColor = CATEGORY_ACCENT[lastSession.category];
         continue;
       }
       if (!lastSession.speaker && PERSON_PREFIX_RE.test(line) && line.length < 80) {
