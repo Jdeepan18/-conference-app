@@ -648,6 +648,9 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     setPersonalConfName(cleanName);
     setPersonalScheduleVersion(nextVer);
     setPersonalSessions(parsed);
+    if (parsed.length > 0) {
+      setSelectedDay(parsed[0].day);
+    }
     setPersonalPosters(result.posters);
     try {
       window.localStorage.setItem(cleanMode ? 'astro26_clean_personal_conf_name' : 'ph26_personal_conf_name', cleanName);
@@ -4128,9 +4131,17 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
 
     // Default: Today · Conference timetable (official or personal uploaded PDF)
     const activeSourceSessions = inActiveConference ? sessions : personalSessions;
+    const availablePersonalDays = Array.from(new Set(personalSessions.map((s) => s.day))).sort((a, b) => a - b);
+    const activeDay =
+      inActiveConference || availablePersonalDays.length <= 1
+        ? selectedDay
+        : availablePersonalDays.includes(selectedDay)
+          ? selectedDay
+          : availablePersonalDays[0];
     const starredCount = Object.values(starredIds).filter(Boolean).length;
     const todaySessions = activeSourceSessions.filter((s) => {
       if (inActiveConference && s.day !== selectedDay) return false;
+      if (!inActiveConference && availablePersonalDays.length > 1 && s.day !== activeDay) return false;
       if (agendaFilter === 'starred' && !starredIds[s.id]) return false;
       if (categoryFilter !== 'all') {
         const text = `${s.title} ${s.track ?? ''}`.toLowerCase();
@@ -4264,7 +4275,53 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   </div>
                 </>
               ) : (
-                <p className="banner-meta">Personal PDF schedule · v{personalScheduleVersion}</p>
+                <>
+                  <p className="banner-meta">Personal PDF schedule · v{personalScheduleVersion}</p>
+                  {availablePersonalDays.length > 1 && (
+                    <div className="banner-progress">
+                      <div className="banner-steps" role="tablist" aria-label="Schedule day">
+                        {availablePersonalDays.map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            role="tab"
+                            aria-selected={d === activeDay}
+                            aria-label={`Day ${d}`}
+                            className={`banner-step ${d === activeDay ? 'is-now' : d < activeDay ? 'is-past' : ''}`}
+                            onClick={() => { triggerHaptic(); setSelectedDay(d); }}
+                          />
+                        ))}
+                      </div>
+                      <div className="banner-dayrow">
+                        <button
+                          type="button"
+                          className="banner-arrow"
+                          aria-label="Previous day"
+                          disabled={availablePersonalDays.indexOf(activeDay) <= 0}
+                          onClick={() => {
+                            const i = availablePersonalDays.indexOf(activeDay);
+                            if (i > 0) setSelectedDay(availablePersonalDays[i - 1]);
+                          }}
+                        >
+                          <ChevronLeft size={18} />
+                        </button>
+                        <div className="banner-day" aria-live="polite">Day {activeDay}</div>
+                        <button
+                          type="button"
+                          className="banner-arrow"
+                          aria-label="Next day"
+                          disabled={availablePersonalDays.indexOf(activeDay) >= availablePersonalDays.length - 1}
+                          onClick={() => {
+                            const i = availablePersonalDays.indexOf(activeDay);
+                            if (i >= 0 && i < availablePersonalDays.length - 1) setSelectedDay(availablePersonalDays[i + 1]);
+                          }}
+                        >
+                          <ChevronRight size={18} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </header>
           );

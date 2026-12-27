@@ -795,11 +795,11 @@ export function parseScheduleText(rawText: string, defaultDay: 0 | 1 | 2 | 3 | 4
 
     // 7. Continuation line belonging to the previous session (e.g., "Title: ...", "CEREMONY", "Inauguration", "Auditorium 1", "Moderator: Dr. X")
     if (lastSession && !inPosterBlock) {
-      // Explicit "Title: ..." always promotes the real talk title
+      // Explicit "Title: ..." promotes the real talk title only if current title is still a placeholder
       const titleLabelMatch = line.match(TITLE_LABEL_RE);
       if (titleLabelMatch) {
         const nextTitle = cleanField(titleLabelMatch[1]);
-        if (nextTitle) {
+        if (nextTitle && isPlaceholderTitle(lastSession.title)) {
           lastSession.title = nextTitle;
           lastSession.category = classifyCategory(lastSession.title, lastSession.track);
           lastSession.accentColor = CATEGORY_ACCENT[lastSession.category];
@@ -872,23 +872,32 @@ export function parseScheduleText(rawText: string, defaultDay: 0 | 1 | 2 | 3 | 4
     }
   }
 
-  const daySet = new Set(sessions.map((s) => s.day));
-  if (sessions.length === 0) {
+  // Deduplicate identical (day, start, end, title, venue) rows
+  const seenKeys = new Set<string>();
+  const dedupedSessions = sessions.filter((s) => {
+    const k = `${s.day}|${s.start}|${s.end}|${s.title.toLowerCase()}|${s.venue.toLowerCase()}`;
+    if (seenKeys.has(k)) return false;
+    seenKeys.add(k);
+    return true;
+  });
+
+  const daySet = new Set(dedupedSessions.map((s) => s.day));
+  if (dedupedSessions.length === 0) {
     warnings.push('No timed sessions detected. Try checking the format: HH:MM-HH:MM | Title | Venue | Speaker | Chair.');
   }
 
   return {
-    sessions,
+    sessions: dedupedSessions,
     posters,
     venues,
     dayLabels,
     stats: {
-      sessionCount: sessions.length,
+      sessionCount: dedupedSessions.length,
       posterCount: posters.length,
       venueCount: venues.length,
       dayCount: daySet.size,
-      chairsDetected: sessions.filter((s) => Boolean(s.chair)).length,
-      speakersDetected: sessions.filter((s) => Boolean(s.speaker)).length,
+      chairsDetected: dedupedSessions.filter((s) => Boolean(s.chair)).length,
+      speakersDetected: dedupedSessions.filter((s) => Boolean(s.speaker)).length,
     },
     warnings,
   };

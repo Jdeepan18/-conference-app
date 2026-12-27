@@ -53,6 +53,7 @@ describe('ASTROPHYSICS 2026 Conference Platform', () => {
     fireEvent.click(screen.getByRole('button', { name: /Apply Schedule \(v2\)/i }));
 
     expect(screen.getByText(/Personal PDF Schedule · v2/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Next day/i }));
     expect(screen.getByText(/Quantum Photonics Panel/i)).toBeInTheDocument();
   });
 
