@@ -29,7 +29,7 @@ export function loadStoredUserProfile(): AttendeeProfileInput | null {
       phone: parsed.phone ?? '',
       college: parsed.college ?? '',
       location: parsed.location ?? '',
-      role: parsed.role ?? 'Delegate',
+      role: parsed.role ?? 'PhD Scholar',
       researchFocus: parsed.researchFocus ?? '',
       googleScholar: parsed.googleScholar ?? '',
       orcid: parsed.orcid ?? '',
@@ -67,7 +67,7 @@ const ROLE_OPTIONS = [
   'Faculty / Professor',
   'Scientist / Researcher',
   'Industry Professional',
-  'Delegate',
+  'Independent Researcher',
 ];
 
 export const AttendeeSignIn: React.FC<AttendeeSignInProps> = ({ onComplete }) => {
@@ -76,7 +76,7 @@ export const AttendeeSignIn: React.FC<AttendeeSignInProps> = ({ onComplete }) =>
   const [phone, setPhone] = useState('');
   const [college, setCollege] = useState('');
   const [location, setLocation] = useState('');
-  const [role, setRole] = useState('Delegate');
+  const [role, setRole] = useState('PhD Scholar');
   const [researchFocus, setResearchFocus] = useState('');
   const [googleScholar, setGoogleScholar] = useState('');
   const [orcid, setOrcid] = useState('');
@@ -249,7 +249,7 @@ export const AttendeeSignIn: React.FC<AttendeeSignInProps> = ({ onComplete }) =>
           </div>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-primary)' }}>
-            Role
+            Academic / Professional designation
             <select
               name="role"
               value={role}
@@ -261,6 +261,9 @@ export const AttendeeSignIn: React.FC<AttendeeSignInProps> = ({ onComplete }) =>
                 <option key={r} value={r}>{r}</option>
               ))}
             </select>
+            <span style={{ fontSize: 11.5, fontWeight: 400, color: 'var(--color-text-tertiary)' }}>
+              Your everyday title — separate from event roles like Presenter, Chair, or Volunteer inside a conference.
+            </span>
           </label>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-primary)' }}>
