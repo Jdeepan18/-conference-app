@@ -3441,7 +3441,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             const isOpen = expandedRoute === r.id;
             return (
               <div key={r.id} className="surface-card" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <button type="button" onClick={() => setExpandedRoute(isOpen ? null : r.id)} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left' }}>
+                <button type="button" onClick={() => setExpandedRoute(isOpen ? null : r.id)} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, width: '100%', textAlign: 'left' }}>
                   <div
                     style={{
                       width: 36,
@@ -3453,16 +3453,19 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
+                      marginTop: 2,
                     }}
                   >
                     <Bus size={18} />
                   </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>{r.title}</div>
-                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{r.subtitle}</div>
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.3 }}>{r.title}</div>
+                      <span style={{ flexShrink: 0 }}><StatusPill tone={r.tone}>{r.badge}</StatusPill></span>
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', lineHeight: 1.35 }}>{r.subtitle}</div>
                   </div>
-                  <StatusPill tone={r.tone}>{r.badge}</StatusPill>
-                  <ChevronDown size={16} style={{ color: 'var(--color-text-secondary)', transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 160ms' }} />
+                  <ChevronDown size={16} style={{ flexShrink: 0, marginTop: 4, color: 'var(--color-text-secondary)', transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 160ms' }} />
                 </button>
                 {isOpen && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 4, borderTop: '1px solid var(--color-border-default)' }}>
