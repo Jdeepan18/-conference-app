@@ -293,14 +293,65 @@ function addMinutes(hhmm: string, mins: number): string {
   return `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`;
 }
 
+// Offline Naive Bayes classifier (adapted from scheduleParser.js — zero network, zero dependencies)
+const CLASSIFIER_EXAMPLES: Record<string, string> = {
+  tea: 'tea break|coffee break|high tea|morning tea|evening refreshments|networking coffee|tea and snacks|refreshments',
+  lunch: 'lunch|lunch break|networking lunch|working lunch|buffet lunch|lunch and exhibition visit',
+  dinner: 'conference dinner|gala dinner|banquet|welcome reception dinner|dinner',
+  keynote: 'keynote lecture|keynote address|plenary talk|plenary session|plenary lecture|nobel laureate|distinguished lecture',
+  invited: 'invited talk|invited lecture|invited speaker session|joint lecture',
+  oral: 'oral session|oral presentations|contributed talks|technical session|parallel session|flash talk',
+  poster: 'poster session|poster presentation|posters and interaction|e-poster viewing',
+  ceremony: 'inauguration|inaugural function|opening ceremony|valedictory|closing ceremony|award distribution|panel|special event|clinic',
+  registration: 'registration|registration and kit collection|on-site registration|badge collection',
+  workshop: 'workshop|tutorial|hands-on training|short course',
+};
+
+const NB_TOKENS = (s: string) => s.toLowerCase().match(/[a-z]+/g) || [];
+const NB_MODEL: Record<string, { counts: Record<string, number>; total: number }> = {};
+const NB_VOCAB = new Set<string>();
+for (const [label, text] of Object.entries(CLASSIFIER_EXAMPLES)) {
+  const counts: Record<string, number> = {};
+  let total = 0;
+  for (const w of NB_TOKENS(text)) {
+    counts[w] = (counts[w] || 0) + 1;
+    total++;
+    NB_VOCAB.add(w);
+  }
+  NB_MODEL[label] = { counts, total };
+}
+
+/** Offline Naive Bayes session-type classifier; returns `other` (confidence 0) when no known word is present. */
+export function classifySessionType(text: string): { type: string; confidence: number } {
+  const words = NB_TOKENS(text).filter((w) => NB_VOCAB.has(w));
+  if (!words.length) return { type: 'other', confidence: 0 };
+  const scores = Object.entries(NB_MODEL).map(([label, m]) => [
+    label,
+    words.reduce((s, w) => s + Math.log(((m.counts[w] || 0) + 0.1) / (m.total + 0.1 * NB_VOCAB.size)), 0),
+  ] as const);
+  const max = Math.max(...scores.map((s) => s[1]));
+  const sum = scores.reduce((a, s) => a + Math.exp(s[1] - max), 0);
+  const [type] = scores.find((s) => s[1] === max)!;
+  return { type, confidence: +(1 / sum).toFixed(2) };
+}
+
 function classifyCategory(title: string, track?: string): SessionCategory {
-  const text = `${title} ${track ?? ''}`.toLowerCase();
-  if (/\b(?:poster|board\s*#)\b/.test(text)) return 'poster';
-  if (/\b(?:keynote|plenary|nobel|distinguished\s+lecture|invited\s+lecture)\b/.test(text)) return 'keynote';
-  if (/\b(?:tea|hi-?tea|high\s+tea|coffee|refreshments?|breakfast|lunch|dinner|banquet|gala\s+dinner|meal|break|registration|check-?in|networking\s+break)\b/.test(text)) {
+  const titleHit = classifySessionType(title);
+  const { type, confidence } = titleHit.confidence >= 0.6 ? titleHit : classifySessionType(`${title} ${track ?? ''}`);
+  if (confidence >= 0.6) {
+    if (type === 'poster') return 'poster';
+    if (type === 'keynote') return 'keynote';
+    if (type === 'tea' || type === 'lunch' || type === 'dinner' || type === 'registration') return 'break';
+    if (type === 'ceremony') return 'special';
+    if (type === 'invited' || type === 'oral' || type === 'workshop') return 'talk';
+  }
+  const lower = `${title} ${track ?? ''}`.toLowerCase();
+  if (/\b(?:poster|board\s*#)\b/.test(lower)) return 'poster';
+  if (/\b(?:keynote|plenary|nobel|distinguished\s+lecture|invited\s+lecture)\b/.test(lower)) return 'keynote';
+  if (/\b(?:tea|hi-?tea|high\s+tea|coffee|refreshments?|breakfast|lunch|dinner|banquet|gala\s+dinner|meal|break|registration|check-?in|networking\s+break)\b/.test(lower)) {
     return 'break';
   }
-  if (/\b(?:inauguration|opening\s+ceremony|closing\s+ceremony|valedictory|award|panel|ceremony|cultural|clinic)\b/.test(text)) {
+  if (/\b(?:inauguration|opening\s+ceremony|closing\s+ceremony|valedictory|award|panel|ceremony|cultural|clinic)\b/.test(lower)) {
     return 'special';
   }
   return 'talk';
@@ -880,6 +931,22 @@ export function parseScheduleText(rawText: string, defaultDay: 0 | 1 | 2 | 3 | 4
     seenKeys.add(k);
     return true;
   });
+
+  // Detect hall clashes across overlapping sessions on the same day (adapted from scheduleParser.js)
+  let clashCount = 0;
+  for (let i = 0; i < dedupedSessions.length; i++) {
+    for (let j = i + 1; j < dedupedSessions.length; j++) {
+      const a = dedupedSessions[i];
+      const b = dedupedSessions[j];
+      if (a.day !== b.day || !(a.start < b.end && b.start < a.end)) continue;
+      if (a.venue && a.venue === b.venue && a.category !== 'break' && b.category !== 'break') {
+        clashCount++;
+      }
+    }
+  }
+  if (clashCount > 0) {
+    warnings.push(`${clashCount} possible hall clash${clashCount === 1 ? '' : 'es'} detected (overlapping sessions sharing the same venue).`);
+  }
 
   const daySet = new Set(dedupedSessions.map((s) => s.day));
   if (dedupedSessions.length === 0) {
