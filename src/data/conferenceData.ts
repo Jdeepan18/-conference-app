@@ -1609,3 +1609,73 @@ export const CONFERENCES_LIST = [
     status: 'Upcoming',
   },
 ];
+
+export const DEMO_SCHEDULE_NAME = 'Astrophysics & Astronomical Optics Symposium 2026';
+
+export const DEMO_SCHEDULE_TEXT = `Day 1 · 10 Dec 2026
+08:30-09:00 | Delegate Registration & Welcome Coffee | Convention Foyer
+09:00-09:30 | Inauguration Ceremony & Welcome Address | Auditorium 1 (Main) | Prof. B. S. Murty | Moderator: Dr. Priya Iyer
+09:30-10:30 | Plenary Talk: Imaging the Early Universe with JWST and Next-Gen IR Optics | Auditorium 1 (Main) | Prof. N. R. Tanvir | Chair: Prof. A. K. Bhatnagar
+10:30-11:00 | Tea Break & Exhibition Opening | Exhibition Area
+11:00-11:30 | Track A: High-Redshift Galaxy Assembly and Reionization Frontiers | Auditorium 1 (Main) | Dr. Kavitha Sundaram | Chair: Prof. R. Srianand
+11:30-12:00 | Track A: Exoplanet Atmospheric Spectroscopy from Transit Light Curves | Auditorium 1 (Main) | Dr. Rohan Mehta | Chair: Prof. R. Srianand
+12:00-12:30 | Track A: Active Galactic Nuclei Feedback in Massive Clusters | Auditorium 1 (Main) | Dr. Meera Nair | Chair: Prof. R. Srianand
+12:30-13:00 | Track A: Fast Radio Bursts as Probes of the Intergalactic Medium | Auditorium 1 (Main) | Dr. Vikram Rao | Chair: Prof. R. Srianand
+13:00-13:30 | Track A: Dwarf Galaxy Kinematics and Cold Dark Matter Constraints | Auditorium 1 (Main) | Dr. Sneha Joshi | Chair: Prof. R. Srianand
+11:00-11:30 | Track B: Multi-Conjugate Adaptive Optics for Extremely Large Telescopes | Auditorium 2 | Prof. Anil Prabhakar | Chair: Dr. Ravi Pant
+11:30-12:00 | Track B: Coronagraphic Wavefront Control for Earth-like Exoplanets | Auditorium 2 | Dr. Ishii Satoshi | Chair: Dr. Ravi Pant
+12:00-12:30 | Track B: Large-Aperture Freeform Mirrors and Aspheric Metrology | Auditorium 2 | Dr. Kiran Desai | Chair: Dr. Ravi Pant
+12:30-13:00 | Track B: Laser Guide Star Sodium Return Flux Optimization | Auditorium 2 | Prof. Sanjay Verma | Chair: Dr. Ravi Pant
+13:00-13:30 | Track B: Segmented Primary Mirror Co-Phasing Using Pyramid Sensors | Auditorium 2 | Dr. Nidhi Shah | Chair: Dr. Ravi Pant
+13:30-14:30 | Lunch Break | Dining Lawn
+14:30-16:00 | Student Poster Session - Phase I | Poster Hall
+P-01 | Speckle Reduction in Full-Field OCT — Asha Raman (IIT Madras)
+P-02 | Wavefront Sensing with Low-Flux Pyramid Prisms — Rahul Menon (IISc Bengaluru)
+P-03 | Sub-Milliarcsecond Astrometry from Space Interferometers — Divya Rao (IIT Hyderabad)
+P-04 | Ly-alpha Emitter Demographics at z=6 — Arjun Sen (TIFR Mumbai)
+P-05 | Deformable Mirror Calibration for High-Contrast Imaging — Neha Kapoor (IIA Bengaluru)
+16:00-17:00 | Plenary Talk: Optical Interferometry for Black Hole Shadow Studies | Auditorium 1 (Main) | Prof. F. Eisenhauer | Chair: Prof. Subhasish Dutta Gupta
+Day 2 · 11 Dec 2026
+09:00-10:00 | Plenary Talk: Gravitational-Wave Laser Interferometry & Squeezed Light | Auditorium 1 (Main) | Prof. Sheila Rowan | Chair: Prof. Tarun Souradeep
+10:00-10:30 | Tea Break | Exhibition Area
+10:30-11:00 | Track A: X-Ray Polarimetry of Magnetars and Pulsar Wind Nebulae | Auditorium 1 (Main) | Dr. Ajay Krishnan | Chair: Prof. Dipankar Bhattacharya
+11:00-11:30 | Track A: Kilonova Optical Afterglows from Binary Neutron Star Mergers | Auditorium 1 (Main) | Dr. Harshini Reddy | Chair: Prof. Dipankar Bhattacharya
+11:30-12:00 | Track A: Cosmic-Ray Acceleration in Supernova Remnant Shocks | Auditorium 1 (Main) | Dr. Nikhil Chatterjee | Chair: Prof. Dipankar Bhattacharya
+12:00-12:30 | Track A: Multi-Messenger Follow-Up of High-Energy Neutrino Alerts | Auditorium 1 (Main) | Dr. Meghana Deshmukh | Chair: Prof. Dipankar Bhattacharya
+12:30-13:00 | Track A: Tidal Disruption Events and Black Hole Demographics | Auditorium 1 (Main) | Dr. Arvind Kulkarni | Chair: Prof. Dipankar Bhattacharya
+10:30-11:00 | Track B: Low-Noise CMOS and EMCCD Detectors for Faint-Object Imaging | Auditorium 2 | Prof. Daniel Brunner | Chair: Dr. Vishwa Pal
+11:00-11:30 | Track B: Volume Phase Holographic Gratings for High-Res Spectroscopy | Auditorium 2 | Dr. Latha Menon | Chair: Dr. Vishwa Pal
+11:30-12:00 | Track B: Kinetic Inductance Detectors for Submillimeter Arrays | Auditorium 2 | Dr. Rajesh Sharma | Chair: Dr. Vishwa Pal
+12:00-12:30 | Track B: Photonic Lanterns and Integrated Astro-Photonics Spectrographs | Auditorium 2 | Dr. Priya Nair | Chair: Dr. Vishwa Pal
+12:30-13:00 | Track B: Cryogenic Optical Benches and Stray-Light Suppression | Auditorium 2 | Dr. Arun Kumar | Chair: Dr. Vishwa Pal
+13:00-14:00 | Lunch Break | Dining Lawn
+14:00-15:30 | Student Poster Session - Phase II | Poster Hall
+P-06 | Squeezed Vacuum Injection in Dual-Recycled Interferometers — K. Balaji (IUCAA Pune)
+P-07 | Deep-Depleted CCD Charge-Transfer Inefficiency Modeling — Ritu Verma (IIT Bombay)
+P-08 | Optical Counterparts of Unidentified Gamma-Ray Sources — Aditya Bose (PRL Ahmedabad)
+P-09 | Cryogenic Black Coatings for Mid-Infrared Baffles — Pooja Joshi (IISER Pune)
+P-10 | Real-Time Transient Classification with Graph Neural Nets — Varun Das (RRI Bengaluru)
+15:30-16:30 | Panel: Habitable Worlds Observatory & Future Flagship Missions | Auditorium 1 (Main) | Prof. S. Seager | Moderator: Prof. Chennupati Jagadish
+16:30-17:30 | Technical Lecture: AI Pipelines for Real-Time Transient Surveys | Auditorium 2 | Dr. Vivek Iyer | Chair: Prof. Meenakshi Rao
+Day 3 · 12 Dec 2026
+09:00-10:00 | Plenary Talk: Next-Generation Solar Physics & Coronal Spectropolarimetry | Auditorium 1 (Main) | Prof. D. Banerjee | Chair: Prof. Ajoy Ghatak
+10:00-10:30 | Tea Break | Exhibition Area
+10:30-11:00 | Track A: Asteroseismology of Red Giants with High-Precision Photometry | Auditorium 1 (Main) | Dr. Rekha Iyer | Chair: Prof. K. E. Rangarajan
+11:00-11:30 | Track A: Protoplanetary Disk Substructures at Sub-Arcsecond Resolution | Auditorium 1 (Main) | Dr. Siddharth Bose | Chair: Prof. K. E. Rangarajan
+11:30-12:00 | Track A: Coronal Mass Ejection Kinematics from Ground Coronagraphs | Auditorium 1 (Main) | Dr. Tanvi Gupta | Chair: Prof. K. E. Rangarajan
+12:00-12:30 | Track A: Galactic Archaeology and Chemical Tagging of Halo Stars | Auditorium 1 (Main) | Dr. Karthik Subramanian | Chair: Prof. K. E. Rangarajan
+12:30-13:00 | Track A: Magnetic Fields in Molecular Clouds via Dust Polarization | Auditorium 1 (Main) | Dr. Deepa Krishnan | Chair: Prof. K. E. Rangarajan
+10:30-11:00 | Track B: Space-Qualified Silicon Carbide Mirrors for UV-Optical Telescopes | Auditorium 2 | Dr. Senthil Murugan | Chair: Dr. R. Kapoor
+11:00-11:30 | Track B: Precision Laser Frequency Combs for Spectrograph Calibration | Auditorium 2 | Prof. Elena Rostova | Chair: Dr. R. Kapoor
+11:30-12:00 | Track B: Long-Baseline Optical Delay Lines and Vibration Isolation | Auditorium 2 | Dr. Manoj Tiwari | Chair: Dr. R. Kapoor
+12:00-12:30 | Track B: Diffraction-Limited Fiber Coupling for Exoplanet Spectroscopy | Auditorium 2 | Dr. Ananya Das | Chair: Dr. R. Kapoor
+12:30-13:00 | Track B: End-to-End Stray Light Modeling for Wide-Field Surveys | Auditorium 2 | Dr. Pranav Menon | Chair: Dr. R. Kapoor
+13:00-14:00 | Lunch Break | Dining Lawn
+14:00-15:30 | Student Poster Session - Phase III | Poster Hall
+P-11 | Polarimetric Calibration of Ground-Based Solar Telescopes — Swathi Rao (IIA Bengaluru)
+P-12 | Broadband Anti-Reflection Coatings for Cryogenic Silica — Niketan Patel (IIT Delhi)
+P-13 | Fabry-Perot Etalon Drift Stability for Radial Velocity — Anjali Nair (IUCAA Pune)
+P-14 | Weak-Lensing PSF Modeling with Zernike Polynomials — Harish Kumar (IIT Madras)
+P-15 | High-Dynamic-Range Imaging of Circumstellar Debris Disks — Meenakshi Pillai (IISER TVM)
+15:30-16:30 | Plenary Talk: Precision Cosmology with Weak Gravitational Lensing Surveys | Auditorium 1 (Main) | Prof. R. Mandelbaum | Chair: Prof. T. Padmanabhan
+16:30-17:30 | Closing Ceremony & Best Talk / Poster Awards | Auditorium 1 (Main) | Chief Guest: Prof. Ajoy Ghatak`;

@@ -11,6 +11,7 @@ import {
   normalizeScheduleLines,
   parseScheduleText,
 } from './pdfScheduleParser';
+import { DEMO_SCHEDULE_TEXT } from '../data/conferenceData';
 
 describe('parseScheduleText', () => {
   it('extracts days, speakers, moderators/chairs/introducers, normalized venues, and separates posters', () => {
@@ -97,37 +98,22 @@ P-01 | Optical Tweezers — Meera Nair (IITB)
     expect(text).toContain('P-01 | Optical Tweezers | Meera Nair | IITB');
   });
 
-  it('parses the generated demo-schedule.pdf extracted text accurately', () => {
-    const raw = `PHOTONICS & OPTICS SYMPOSIUM 2026
-Demo Programme Schedule - 5 Venues, 2 Days
-Day 1 - 10 Dec 2026
-08:30-09:00 | Delegate Registration & Coffee | Convention Foyer
-09:00 AM - 10:00 AM | Opening Keynote: Integrated Silicon Photonics | Auditorium 1 (Main) | Prof. K. Rao | Moderator: Dr. Priya Iyer
-10:15-11:15 | Ultrafast Fiber Lasers | Aud 1 | Dr. Rohan Mehta | Introduced by Prof. Meera Nair
-10:15-11:15 | Quantum Key Distribution Networks | Seminar Room 2
-Speaker: Prof. Anil Prabhakar
-Session Chair: Dr. Kavitha Sundaram
-11:15-11:45 | Tea Break | Exhibition Area
-11:45-13:00 | Nanophotonics & Metasurfaces | Lecture Hall 3 | Dr. Ishii Satoshi | Convener: Prof. Ravi Pant
-14:00-15:30 | Student Poster Session | Poster Hall
-P-01 | Speckle Reduction in Full-Field OCT - Asha Raman (IIT Madras)
-P-02 | Label-Free Raman Microspectroscopy - Dr. Kavitha Sundaram (IISc Bengaluru)
-P-03 | Portable Smartphone Fluorescence Reader - Harshini Reddy (IIT Hyderabad)
-Board #4 | Photoacoustic Microvascular Imaging - Nikhil Chatterjee, IIT Kharagpur
-Paper ID: 42 | Adaptive Optics Two-Photon Microscopy - Meghana Deshmukh (IIT Bombay)
-Day 2 - 11 Dec 2026
-09:30 AM - 10:30 AM | Plenary Talk: Semiconductor Nanostructures | Auditorium-1
-Speaker: Prof. Chennupati Jagadish
-Chair: Prof. B. S. Murty
-11:00-12:00 | AI for Photonics & Neuromorphic Computing | Seminar Room 2 | Prof. Daniel Brunner | Host: Dr. Vishwa Pal
-14:00-15:00 | Industry-Academia Panel Discussion | Auditorium 2 | Prof. Donna Strickland | Facilitator: Dr. Senthil Murugan
-16:00-17:00 | Closing Ceremony & Award Distribution | Auditorium 1 (Main) | Chief Guest: Prof. Ajoy Ghatak`;
-    const result = parseScheduleText(raw);
+  it('parses the generated 3-day demo-schedule.pdf astrophysics & optics text accurately', () => {
+    const result = parseScheduleText(DEMO_SCHEDULE_TEXT);
 
-    expect(result.stats.dayCount).toBe(2);
-    expect(result.stats.posterCount).toBe(5);
-    expect(result.stats.sessionCount).toBe(11);
+    expect(result.stats.dayCount).toBe(3);
+    expect(result.stats.posterCount).toBe(15);
+    expect(result.stats.sessionCount).toBe(49);
+
+    for (const day of [1, 2, 3] as const) {
+      const daySessions = result.sessions.filter((s) => s.day === day);
+      expect(daySessions.length).toBeGreaterThanOrEqual(15);
+      expect(daySessions.filter((s) => s.title.startsWith('Track A:')).length).toBe(5);
+      expect(daySessions.filter((s) => s.title.startsWith('Track B:')).length).toBe(5);
+    }
+
     expect(result.posters.every((p) => p.presenter !== 'TBA')).toBe(true);
+    expect(result.sessions.filter((s) => s.category === 'keynote').length).toBeGreaterThanOrEqual(5);
   });
 
   it('parses the messy multi-column unstructured demo PDF and filters noise', () => {

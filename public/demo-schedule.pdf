@@ -1,9 +1,10 @@
 %PDF-1.4
+%‚„œ”
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [6 0 R 8 0 R] /Count 2 >>
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R] /Count 3 >>
 endobj
 3 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
@@ -12,60 +13,185 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
 endobj
 5 0 obj
-<< /Length 1695 >>
+<< /Length 4470 >>
 stream
+0.043 0.227 0.294 rg
+36 762 523 56 re f
 BT
-/F2 16 Tf
-1 0 0 1 40 790 Tm
-(PHOTONICS & OPTICS SYMPOSIUM 2026) Tj
-/F1 11 Tf
-1 0 0 1 40 770 Tm
-(Demo Programme Schedule - 5 Venues, 2 Days) Tj
-/F2 13 Tf
-1 0 0 1 40 735 Tm
+/F2 14 Tf
+1 1 1 rg
+48 794 Td
+(ASTROPHYSICS & ASTRONOMICAL OPTICS SYMPOSIUM 2026) Tj
+ET
+BT
+/F1 9.5 Tf
+0.75 0.91 0.95 rg
+48 776 Td
+(3-Day Demo Programme Schedule - 2 Parallel Tracks, 16+ Sessions/Day, 15 Posters) Tj
+ET
+0.92 0.96 0.98 rg
+36 730 523 26 re f
+BT
+/F2 12 Tf
+0.043 0.227 0.294 rg
+44 738 Td
 (Day 1 - 10 Dec 2026) Tj
-/F1 10 Tf
-1 0 0 1 40 710 Tm
-(08:30-09:00 | Delegate Registration & Coffee | Convention Foyer) Tj
+ET
+BT
 /F1 9.5 Tf
-1 0 0 1 40 685 Tm
-(09:00 AM - 10:00 AM | Opening Keynote: Integrated Silicon Photonics | Auditorium 1 \(Main\) | Prof. K. Rao | Moderator: Dr. Priya Iyer) Tj
-/F1 9.5 Tf
-1 0 0 1 40 660 Tm
-(10:15-11:15 | Ultrafast Fiber Lasers | Aud 1 | Dr. Rohan Mehta | Introduced by Prof. Meera Nair) Tj
-/F1 9.5 Tf
-1 0 0 1 40 635 Tm
-(10:15-11:15 | Quantum Key Distribution Networks | Seminar Room 2) Tj
-/F1 9 Tf
-1 0 0 1 56 618 Tm
-(Speaker: Prof. Anil Prabhakar) Tj
-/F1 9 Tf
-1 0 0 1 56 603 Tm
-(Session Chair: Dr. Kavitha Sundaram) Tj
-/F1 9.5 Tf
-1 0 0 1 40 578 Tm
-(11:15-11:45 | Tea Break | Exhibition Area) Tj
-/F1 9.5 Tf
-1 0 0 1 40 553 Tm
-(11:45-13:00 | Nanophotonics & Metasurfaces | Lecture Hall 3 | Dr. Ishii Satoshi | Convener: Prof. Ravi Pant) Tj
-/F2 10 Tf
-1 0 0 1 40 520 Tm
-(14:00-15:30 | Student Poster Session | Poster Hall) Tj
-/F1 9 Tf
-1 0 0 1 50 498 Tm
+0.28 0.35 0.42 rg
+210 738 Td
+(Early Universe, Exoplanets & Adaptive Optics) Tj
+ET
+BT
+/F1 8.4 Tf
+0.45 0.32 0.08 rg
+40 710 Td
+(08:30-09:00 | Delegate Registration & Welcome Coffee | Convention Foyer) Tj
+ET
+BT
+/F1 7.8 Tf
+0.10 0.14 0.18 rg
+40 690 Td
+(09:00-09:30 | Inauguration Ceremony & Welcome Address | Auditorium 1 \(Main\) | Prof. B. S. Murty | Moderator: Dr. Priya Iyer) Tj
+ET
+0.90 0.95 0.98 rg
+36 666 523 15 re f
+BT
+/F2 6.3 Tf
+0.043 0.227 0.294 rg
+40 670 Td
+(09:30-10:30 | Plenary Talk: Imaging the Early Universe with JWST and Next-Gen IR Optics | Auditorium 1 \(Main\) | Prof. N. R. Tanvir | Chair: Prof. A. K. Bhatnagar) Tj
+ET
+BT
+/F1 8.4 Tf
+0.45 0.32 0.08 rg
+40 649 Td
+(10:30-11:00 | Tea Break & Exhibition Opening | Exhibition Area) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 629 Td
+(11:00-11:30 | Track A: High-Redshift Galaxy Assembly and Reionization Frontiers | Auditorium 1 \(Main\) | Dr. Kavitha Sundaram | Chair: Prof. R. Srianand) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 609 Td
+(11:30-12:00 | Track A: Exoplanet Atmospheric Spectroscopy from Transit Light Curves | Auditorium 1 \(Main\) | Dr. Rohan Mehta | Chair: Prof. R. Srianand) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 589 Td
+(12:00-12:30 | Track A: Active Galactic Nuclei Feedback in Massive Clusters | Auditorium 1 \(Main\) | Dr. Meera Nair | Chair: Prof. R. Srianand) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 569 Td
+(12:30-13:00 | Track A: Fast Radio Bursts as Probes of the Intergalactic Medium | Auditorium 1 \(Main\) | Dr. Vikram Rao | Chair: Prof. R. Srianand) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 549 Td
+(13:00-13:30 | Track A: Dwarf Galaxy Kinematics and Cold Dark Matter Constraints | Auditorium 1 \(Main\) | Dr. Sneha Joshi | Chair: Prof. R. Srianand) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 529 Td
+(11:00-11:30 | Track B: Multi-Conjugate Adaptive Optics for Extremely Large Telescopes | Auditorium 2 | Prof. Anil Prabhakar | Chair: Dr. Ravi Pant) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 509 Td
+(11:30-12:00 | Track B: Coronagraphic Wavefront Control for Earth-like Exoplanets | Auditorium 2 | Dr. Ishii Satoshi | Chair: Dr. Ravi Pant) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 489 Td
+(12:00-12:30 | Track B: Large-Aperture Freeform Mirrors and Aspheric Metrology | Auditorium 2 | Dr. Kiran Desai | Chair: Dr. Ravi Pant) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 469 Td
+(12:30-13:00 | Track B: Laser Guide Star Sodium Return Flux Optimization | Auditorium 2 | Prof. Sanjay Verma | Chair: Dr. Ravi Pant) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 449 Td
+(13:00-13:30 | Track B: Segmented Primary Mirror Co-Phasing Using Pyramid Sensors | Auditorium 2 | Dr. Nidhi Shah | Chair: Dr. Ravi Pant) Tj
+ET
+BT
+/F1 8.4 Tf
+0.45 0.32 0.08 rg
+40 429 Td
+(13:30-14:30 | Lunch Break | Dining Lawn) Tj
+ET
+BT
+/F1 8.4 Tf
+0.10 0.14 0.18 rg
+40 409 Td
+(14:30-16:00 | Student Poster Session - Phase I | Poster Hall) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 389 Td
 (P-01 | Speckle Reduction in Full-Field OCT - Asha Raman \(IIT Madras\)) Tj
-/F1 9 Tf
-1 0 0 1 50 480 Tm
-(P-02 | Label-Free Raman Microspectroscopy - Dr. Kavitha Sundaram \(IISc Bengaluru\)) Tj
-/F1 9 Tf
-1 0 0 1 50 462 Tm
-(P-03 | Portable Smartphone Fluorescence Reader - Harshini Reddy \(IIT Hyderabad\)) Tj
-/F1 9 Tf
-1 0 0 1 50 444 Tm
-(Board #4 | Photoacoustic Microvascular Imaging - Nikhil Chatterjee, IIT Kharagpur) Tj
-/F1 9 Tf
-1 0 0 1 50 426 Tm
-(Paper ID: 42 | Adaptive Optics Two-Photon Microscopy - Meghana Deshmukh \(IIT Bombay\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 372 Td
+(P-02 | Wavefront Sensing with Low-Flux Pyramid Prisms - Rahul Menon \(IISc Bengaluru\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 355 Td
+(P-03 | Sub-Milliarcsecond Astrometry from Space Interferometers - Divya Rao \(IIT Hyderabad\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 338 Td
+(P-04 | Ly-alpha Emitter Demographics at z=6 - Arjun Sen \(TIFR Mumbai\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 321 Td
+(P-05 | Deformable Mirror Calibration for High-Contrast Imaging - Neha Kapoor \(IIA Bengaluru\)) Tj
+ET
+0.90 0.95 0.98 rg
+36 300 523 15 re f
+BT
+/F2 6.3 Tf
+0.043 0.227 0.294 rg
+40 304 Td
+(16:00-17:00 | Plenary Talk: Optical Interferometry for Black Hole Shadow Studies | Auditorium 1 \(Main\) | Prof. F. Eisenhauer | Chair: Prof. Subhasish Dutta Gupta) Tj
+ET
+0.85 0.88 0.92 RG 0.5 w
+36 44 m 559 44 l S
+BT
+/F1 8 Tf
+0.40 0.45 0.50 rg
+40 30 Td
+(Track A: Astrophysics & Cosmology \(Auditorium 1\)  |  Track B: Astronomical Optics & Instrumentation \(Auditorium 2\)) Tj
+ET
+BT
+/F1 8 Tf
+0.40 0.45 0.50 rg
+505 30 Td
+(Page 1 of 3) Tj
 ET
 endstream
 endobj
@@ -73,49 +199,378 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 745 >>
+<< /Length 4415 >>
 stream
+0.043 0.227 0.294 rg
+36 762 523 56 re f
 BT
-/F2 13 Tf
-1 0 0 1 40 785 Tm
-(Day 2 - 11 Dec 2026) Tj
+/F2 14 Tf
+1 1 1 rg
+48 794 Td
+(ASTROPHYSICS & ASTRONOMICAL OPTICS SYMPOSIUM 2026) Tj
+ET
+BT
 /F1 9.5 Tf
-1 0 0 1 40 755 Tm
-(09:30 AM - 10:30 AM | Plenary Talk: Semiconductor Nanostructures | Auditorium-1) Tj
-/F1 9 Tf
-1 0 0 1 56 739 Tm
-(Speaker: Prof. Chennupati Jagadish) Tj
-/F1 9 Tf
-1 0 0 1 56 724 Tm
-(Chair: Prof. B. S. Murty) Tj
-/F1 9 Tf
-1 0 0 1 40 698 Tm
-(11:00-12:00 | AI for Photonics & Neuromorphic Computing | Seminar Room 2 | Prof. Daniel Brunner | Host: Dr. Vishwa Pal) Tj
-/F1 9 Tf
-1 0 0 1 40 672 Tm
-(14:00-15:00 | Industry-Academia Panel Discussion | Auditorium 2 | Prof. Donna Strickland | Facilitator: Dr. Senthil Murugan) Tj
-/F1 9 Tf
-1 0 0 1 40 646 Tm
-(16:00-17:00 | Closing Ceremony & Award Distribution | Auditorium 1 \(Main\) | Chief Guest: Prof. Ajoy Ghatak) Tj
+0.75 0.91 0.95 rg
+48 776 Td
+(3-Day Demo Programme Schedule - 2 Parallel Tracks, 16+ Sessions/Day, 15 Posters) Tj
+ET
+0.92 0.96 0.98 rg
+36 730 523 26 re f
+BT
+/F2 12 Tf
+0.043 0.227 0.294 rg
+44 738 Td
+(Day 2 - 11 Dec 2026) Tj
+ET
+BT
+/F1 9.5 Tf
+0.28 0.35 0.42 rg
+210 738 Td
+(Gravitational Waves, High-Energy Astrophysics & Detectors) Tj
+ET
+0.90 0.95 0.98 rg
+36 706 523 15 re f
+BT
+/F2 6.3 Tf
+0.043 0.227 0.294 rg
+40 710 Td
+(09:00-10:00 | Plenary Talk: Gravitational-Wave Laser Interferometry & Squeezed Light | Auditorium 1 \(Main\) | Prof. Sheila Rowan | Chair: Prof. Tarun Souradeep) Tj
+ET
+BT
+/F1 8.4 Tf
+0.45 0.32 0.08 rg
+40 689 Td
+(10:00-10:30 | Tea Break | Exhibition Area) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 669 Td
+(10:30-11:00 | Track A: X-Ray Polarimetry of Magnetars and Pulsar Wind Nebulae | Auditorium 1 \(Main\) | Dr. Ajay Krishnan | Chair: Prof. Dipankar Bhattacharya) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 649 Td
+(11:00-11:30 | Track A: Kilonova Optical Afterglows from Binary Neutron Star Mergers | Auditorium 1 \(Main\) | Dr. Harshini Reddy | Chair: Prof. Dipankar Bhattacharya) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 629 Td
+(11:30-12:00 | Track A: Cosmic-Ray Acceleration in Supernova Remnant Shocks | Auditorium 1 \(Main\) | Dr. Nikhil Chatterjee | Chair: Prof. Dipankar Bhattacharya) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 609 Td
+(12:00-12:30 | Track A: Multi-Messenger Follow-Up of High-Energy Neutrino Alerts | Auditorium 1 \(Main\) | Dr. Meghana Deshmukh | Chair: Prof. Dipankar Bhattacharya) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 589 Td
+(12:30-13:00 | Track A: Tidal Disruption Events and Black Hole Demographics | Auditorium 1 \(Main\) | Dr. Arvind Kulkarni | Chair: Prof. Dipankar Bhattacharya) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 569 Td
+(10:30-11:00 | Track B: Low-Noise CMOS and EMCCD Detectors for Faint-Object Imaging | Auditorium 2 | Prof. Daniel Brunner | Chair: Dr. Vishwa Pal) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 549 Td
+(11:00-11:30 | Track B: Volume Phase Holographic Gratings for High-Res Spectroscopy | Auditorium 2 | Dr. Latha Menon | Chair: Dr. Vishwa Pal) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 529 Td
+(11:30-12:00 | Track B: Kinetic Inductance Detectors for Submillimeter Arrays | Auditorium 2 | Dr. Rajesh Sharma | Chair: Dr. Vishwa Pal) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 509 Td
+(12:00-12:30 | Track B: Photonic Lanterns and Integrated Astro-Photonics Spectrographs | Auditorium 2 | Dr. Priya Nair | Chair: Dr. Vishwa Pal) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 489 Td
+(12:30-13:00 | Track B: Cryogenic Optical Benches and Stray-Light Suppression | Auditorium 2 | Dr. Arun Kumar | Chair: Dr. Vishwa Pal) Tj
+ET
+BT
+/F1 8.4 Tf
+0.45 0.32 0.08 rg
+40 469 Td
+(13:00-14:00 | Lunch Break | Dining Lawn) Tj
+ET
+BT
+/F1 8.4 Tf
+0.10 0.14 0.18 rg
+40 449 Td
+(14:00-15:30 | Student Poster Session - Phase II | Poster Hall) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 429 Td
+(P-06 | Squeezed Vacuum Injection in Dual-Recycled Interferometers - K. Balaji \(IUCAA Pune\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 412 Td
+(P-07 | Deep-Depleted CCD Charge-Transfer Inefficiency Modeling - Ritu Verma \(IIT Bombay\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 395 Td
+(P-08 | Optical Counterparts of Unidentified Gamma-Ray Sources - Aditya Bose \(PRL Ahmedabad\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 378 Td
+(P-09 | Cryogenic Black Coatings for Mid-Infrared Baffles - Pooja Joshi \(IISER Pune\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 361 Td
+(P-10 | Real-Time Transient Classification with Graph Neural Nets - Varun Das \(RRI Bengaluru\)) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 344 Td
+(15:30-16:30 | Panel: Habitable Worlds Observatory & Future Flagship Missions | Auditorium 1 \(Main\) | Prof. S. Seager | Moderator: Prof. Chennupati Jagadish) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 324 Td
+(16:30-17:30 | Technical Lecture: AI Pipelines for Real-Time Transient Surveys | Auditorium 2 | Dr. Vivek Iyer | Chair: Prof. Meenakshi Rao) Tj
+ET
+0.85 0.88 0.92 RG 0.5 w
+36 44 m 559 44 l S
+BT
+/F1 8 Tf
+0.40 0.45 0.50 rg
+40 30 Td
+(Track A: Astrophysics & Cosmology \(Auditorium 1\)  |  Track B: Astronomical Optics & Instrumentation \(Auditorium 2\)) Tj
+ET
+BT
+/F1 8 Tf
+0.40 0.45 0.50 rg
+505 30 Td
+(Page 2 of 3) Tj
 ET
 endstream
 endobj
 8 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
+9 0 obj
+<< /Length 4437 >>
+stream
+0.043 0.227 0.294 rg
+36 762 523 56 re f
+BT
+/F2 14 Tf
+1 1 1 rg
+48 794 Td
+(ASTROPHYSICS & ASTRONOMICAL OPTICS SYMPOSIUM 2026) Tj
+ET
+BT
+/F1 9.5 Tf
+0.75 0.91 0.95 rg
+48 776 Td
+(3-Day Demo Programme Schedule - 2 Parallel Tracks, 16+ Sessions/Day, 15 Posters) Tj
+ET
+0.92 0.96 0.98 rg
+36 730 523 26 re f
+BT
+/F2 12 Tf
+0.043 0.227 0.294 rg
+44 738 Td
+(Day 3 - 12 Dec 2026) Tj
+ET
+BT
+/F1 9.5 Tf
+0.28 0.35 0.42 rg
+210 738 Td
+(Solar & Galactic Astrophysics, Space Optics & Cosmology) Tj
+ET
+0.90 0.95 0.98 rg
+36 706 523 15 re f
+BT
+/F2 6.3 Tf
+0.043 0.227 0.294 rg
+40 710 Td
+(09:00-10:00 | Plenary Talk: Next-Generation Solar Physics & Coronal Spectropolarimetry | Auditorium 1 \(Main\) | Prof. D. Banerjee | Chair: Prof. Ajoy Ghatak) Tj
+ET
+BT
+/F1 8.4 Tf
+0.45 0.32 0.08 rg
+40 689 Td
+(10:00-10:30 | Tea Break | Exhibition Area) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 669 Td
+(10:30-11:00 | Track A: Asteroseismology of Red Giants with High-Precision Photometry | Auditorium 1 \(Main\) | Dr. Rekha Iyer | Chair: Prof. K. E. Rangarajan) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 649 Td
+(11:00-11:30 | Track A: Protoplanetary Disk Substructures at Sub-Arcsecond Resolution | Auditorium 1 \(Main\) | Dr. Siddharth Bose | Chair: Prof. K. E. Rangarajan) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 629 Td
+(11:30-12:00 | Track A: Coronal Mass Ejection Kinematics from Ground Coronagraphs | Auditorium 1 \(Main\) | Dr. Tanvi Gupta | Chair: Prof. K. E. Rangarajan) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 609 Td
+(12:00-12:30 | Track A: Galactic Archaeology and Chemical Tagging of Halo Stars | Auditorium 1 \(Main\) | Dr. Karthik Subramanian | Chair: Prof. K. E. Rangarajan) Tj
+ET
+BT
+/F1 7.4 Tf
+0.10 0.14 0.18 rg
+40 589 Td
+(12:30-13:00 | Track A: Magnetic Fields in Molecular Clouds via Dust Polarization | Auditorium 1 \(Main\) | Dr. Deepa Krishnan | Chair: Prof. K. E. Rangarajan) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 569 Td
+(10:30-11:00 | Track B: Space-Qualified Silicon Carbide Mirrors for UV-Optical Telescopes | Auditorium 2 | Dr. Senthil Murugan | Chair: Dr. R. Kapoor) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 549 Td
+(11:00-11:30 | Track B: Precision Laser Frequency Combs for Spectrograph Calibration | Auditorium 2 | Prof. Elena Rostova | Chair: Dr. R. Kapoor) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 529 Td
+(11:30-12:00 | Track B: Long-Baseline Optical Delay Lines and Vibration Isolation | Auditorium 2 | Dr. Manoj Tiwari | Chair: Dr. R. Kapoor) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 509 Td
+(12:00-12:30 | Track B: Diffraction-Limited Fiber Coupling for Exoplanet Spectroscopy | Auditorium 2 | Dr. Ananya Das | Chair: Dr. R. Kapoor) Tj
+ET
+BT
+/F1 7.4 Tf
+0.055 0.455 0.565 rg
+40 489 Td
+(12:30-13:00 | Track B: End-to-End Stray Light Modeling for Wide-Field Surveys | Auditorium 2 | Dr. Pranav Menon | Chair: Dr. R. Kapoor) Tj
+ET
+BT
+/F1 8.4 Tf
+0.45 0.32 0.08 rg
+40 469 Td
+(13:00-14:00 | Lunch Break | Dining Lawn) Tj
+ET
+BT
+/F1 8.4 Tf
+0.10 0.14 0.18 rg
+40 449 Td
+(14:00-15:30 | Student Poster Session - Phase III | Poster Hall) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 429 Td
+(P-11 | Polarimetric Calibration of Ground-Based Solar Telescopes - Swathi Rao \(IIA Bengaluru\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 412 Td
+(P-12 | Broadband Anti-Reflection Coatings for Cryogenic Silica - Niketan Patel \(IIT Delhi\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 395 Td
+(P-13 | Fabry-Perot Etalon Drift Stability for Radial Velocity - Anjali Nair \(IUCAA Pune\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 378 Td
+(P-14 | Weak-Lensing PSF Modeling with Zernike Polynomials - Harish Kumar \(IIT Madras\)) Tj
+ET
+BT
+/F1 7.9 Tf
+0.28 0.33 0.40 rg
+56 361 Td
+(P-15 | High-Dynamic-Range Imaging of Circumstellar Debris Disks - Meenakshi Pillai \(IISER TVM\)) Tj
+ET
+0.90 0.95 0.98 rg
+36 340 523 15 re f
+BT
+/F2 6.3 Tf
+0.043 0.227 0.294 rg
+40 344 Td
+(15:30-16:30 | Plenary Talk: Precision Cosmology with Weak Gravitational Lensing Surveys | Auditorium 1 \(Main\) | Prof. R. Mandelbaum | Chair: Prof. T. Padmanabhan) Tj
+ET
+BT
+/F1 7.8 Tf
+0.10 0.14 0.18 rg
+40 323 Td
+(16:30-17:30 | Closing Ceremony & Best Talk / Poster Awards | Auditorium 1 \(Main\) | Chief Guest: Prof. Ajoy Ghatak) Tj
+ET
+0.85 0.88 0.92 RG 0.5 w
+36 44 m 559 44 l S
+BT
+/F1 8 Tf
+0.40 0.45 0.50 rg
+40 30 Td
+(Track A: Astrophysics & Cosmology \(Auditorium 1\)  |  Track B: Astronomical Optics & Instrumentation \(Auditorium 2\)) Tj
+ET
+BT
+/F1 8 Tf
+0.40 0.45 0.50 rg
+505 30 Td
+(Page 3 of 3) Tj
+ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
 xref
-0 9
+0 11
 0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000121 00000 n 
-0000000191 00000 n 
-0000000266 00000 n 
-0000002012 00000 n 
-0000002148 00000 n 
-0000002943 00000 n 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000134 00000 n 
+0000000204 00000 n 
+0000000279 00000 n 
+0000004801 00000 n 
+0000004937 00000 n 
+0000009404 00000 n 
+0000009540 00000 n 
+0000014029 00000 n 
 trailer
-<< /Size 9 /Root 1 0 R >>
+<< /Size 11 /Root 1 0 R >>
 startxref
-3079
+14166
 %%EOF

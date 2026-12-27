@@ -52,6 +52,8 @@ import {
   CONFERENCES_LIST,
   ConferenceSession,
   DAY_LABELS,
+  DEMO_SCHEDULE_NAME,
+  DEMO_SCHEDULE_TEXT,
   CONFERENCE_END_DATE,
   DiscordMessage,
   INITIAL_SAVED_CONTACTS,
@@ -369,10 +371,8 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   });
   const [uploadPreview, setUploadPreview] = useState<ParsedScheduleResult | null>(null);
   const [uploadSchedOpen, setUploadSchedOpen] = useState(false);
-  const [uploadSchedName, setUploadSchedName] = useState('IEEE Photonics Workshop 2026');
-  const [uploadSchedText, setUploadSchedText] = useState(
-    'Day 1 · 10 Dec 2026\n09:00-10:00 | Opening Keynote: Silicon Photonics | Auditorium 1 | Prof. Rao | Moderator: Dr. Iyer\n10:30-11:30 | Ultrafast Fiber Lasers | Room 201 | Dr. Mehta | Chair: Prof. Nair\n14:00-15:30 | Poster & Networking Session | Poster Hall\nP-01 | Speckle Reduction in OCT — Asha Raman (IIT Madras)\nP-02 | Tunable Fiber Bragg Gratings — Rohan Das (IISc)'
-  );
+  const [uploadSchedName, setUploadSchedName] = useState(DEMO_SCHEDULE_NAME);
+  const [uploadSchedText, setUploadSchedText] = useState(DEMO_SCHEDULE_TEXT);
   const [draftConfReg, setDraftConfReg] = useState({
     name: '',
     dates: '',
@@ -4501,14 +4501,21 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   type="button"
                   className="tactile-btn btn-outline"
                   style={{ minHeight: 36, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
-                  onClick={() =>
-                    setUploadSchedText(
-                      'Day 1 · 10 Dec 2026\n09:00-10:00 | Opening Keynote: Silicon Photonics | Auditorium 1 | Prof. Rao | Moderator: Dr. Iyer\n10:30-11:30 | Ultrafast Fiber Lasers | Room 201 | Dr. Mehta | Chair: Prof. Nair\n14:00-15:30 | Poster & Networking Session | Poster Hall\nP-01 | Speckle Reduction in OCT — Asha Raman (IIT Madras)\nP-02 | Tunable Fiber Bragg Gratings — Rohan Das (IISc)'
-                    )
-                  }
+                  onClick={() => {
+                    setUploadSchedName(DEMO_SCHEDULE_NAME);
+                    setUploadSchedText(DEMO_SCHEDULE_TEXT);
+                  }}
                 >
-                  Sample v1
+                  Sample (3-day, 49 sessions)
                 </button>
+                <a
+                  href={`${import.meta.env.BASE_URL}demo-schedule.pdf`}
+                  download="demo-schedule.pdf"
+                  className="tactile-btn btn-outline"
+                  style={{ minHeight: 36, padding: '0 10px', fontSize: 12, borderRadius: 999, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}
+                >
+                  Download Demo PDF
+                </a>
                 <button
                   type="button"
                   className="tactile-btn btn-outline"
