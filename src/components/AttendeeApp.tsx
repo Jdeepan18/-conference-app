@@ -2016,16 +2016,20 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
 
     if (current.name === 'all-passes') {
       const allPassesList = [
-        {
-          id: 'current',
-          name: CONFERENCE_META.name,
-          dates: CONFERENCE_META.dates,
-          location: CONFERENCE_META.venue,
-          role: myAttendee?.tier ?? 'Delegate',
-          badge: myAttendee?.checkedIn ? 'Checked in' : 'Active pass',
-          color: '#0b3a4b',
-          isCurrent: true,
-        },
+        ...(inActiveConference
+          ? [
+              {
+                id: 'current',
+                name: CONFERENCE_META.name,
+                dates: CONFERENCE_META.dates,
+                location: CONFERENCE_META.venue,
+                role: myAttendee?.tier ?? 'Delegate',
+                badge: myAttendee?.checkedIn ? 'Checked in' : 'Active pass',
+                color: '#0b3a4b',
+                isCurrent: true,
+              },
+            ]
+          : []),
         ...attendedConfs.map((conf) => ({
           id: conf.id,
           name: conf.name,
@@ -3709,16 +3713,20 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
         isCurrent: boolean;
         conf?: AttendedConference;
       }[] = [
-          {
-            id: 'current',
-            name: CONFERENCE_META.name,
-            dates: CONFERENCE_META.dates,
-            location: CONFERENCE_META.venue,
-            role: myAttendee?.tier ?? 'Delegate',
-            badge: myAttendee?.checkedIn ? 'Checked in' : 'Active pass',
-            passCode: myAttendee?.id?.toUpperCase() ?? 'PHOT-2026-IITH',
-            isCurrent: true,
-          },
+          ...(inActiveConference
+            ? [
+                {
+                  id: 'current',
+                  name: CONFERENCE_META.name,
+                  dates: CONFERENCE_META.dates,
+                  location: CONFERENCE_META.venue,
+                  role: myAttendee?.tier ?? 'Delegate',
+                  badge: myAttendee?.checkedIn ? 'Checked in' : 'Active pass',
+                  passCode: myAttendee?.id?.toUpperCase() ?? 'ASTRO-2026',
+                  isCurrent: true,
+                },
+              ]
+            : []),
           ...attendedConfs.map((conf) => ({
             id: conf.id,
             name: conf.name,
@@ -3731,6 +3739,43 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             conf,
           })),
         ];
+
+      if (walletPasses.length === 0) {
+        return (
+          <div key="tab-wallet-empty" className={animClass} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 15, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <WalletIcon size={16} color="var(--color-text-brand)" /> Active Passes (0)
+              </span>
+              <button
+                type="button"
+                className="tactile-btn btn-outline"
+                style={{ minHeight: 36, padding: '0 12px', fontSize: 12, borderRadius: 999 }}
+                onClick={openAddConference}
+              >
+                <Plus size={13} /> Add
+              </button>
+            </div>
+            <div className="surface-card" style={{ padding: '28px 20px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+              <WalletIcon size={28} color="var(--color-text-tertiary)" />
+              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                Wallet not yet updated
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.45 }}>
+                Your conference passes and certificates will appear here once you join an event or add a conference.
+              </div>
+              <button
+                type="button"
+                className="tactile-btn btn-primary"
+                style={{ minHeight: 42, padding: '0 18px', borderRadius: 999, fontSize: 13, marginTop: 4 }}
+                onClick={openAddConference}
+              >
+                <Plus size={14} /> Add Conference
+              </button>
+            </div>
+          </div>
+        );
+      }
 
       const activeIdxRaw = walletPasses.findIndex((p) => p.id === selectedWalletPassId);
       const activeIndex = activeIdxRaw >= 0 ? activeIdxRaw : 0;
