@@ -114,7 +114,7 @@ export const App: React.FC = () => {
   const [activeUserEmail, setActiveUserEmail] = useState<string>(MY_PROFILE.email);
   const [attendees, setAttendees] = usePersistentState<AttendeeRecord[]>('astro26_attendees_v1', INITIAL_ATTENDEES);
   const [sessions, setSessions] = usePersistentState<ConferenceSession[]>('astro26_sessions_v1', DAY_1_SESSIONS);
-  const [posters, setPosters] = usePersistentState<PosterItem[]>('astro26_posters_v1', INITIAL_POSTERS);
+  const [posters, setPosters] = usePersistentState<PosterItem[]>('astro26_posters_v2', INITIAL_POSTERS);
   const [transportRoutes, setTransportRoutes] = usePersistentState<TransportRoute[]>(
     'astro26_transport_v1',
     TRANSPORT_ROUTES
@@ -129,7 +129,7 @@ export const App: React.FC = () => {
     'astro26_vol_checkins_v1',
     INITIAL_VOLUNTEER_CHECKINS
   );
-  const [roleInvites, setRoleInvites] = usePersistentState<RoleInvite[]>('astro26_invites_v1', INITIAL_ROLE_INVITES);
+  const [roleInvites, setRoleInvites] = usePersistentState<RoleInvite[]>('astro26_invites_v2', INITIAL_ROLE_INVITES);
   const [exhibitionMap, setExhibitionMap] = usePersistentState<string | null>('astro26_expo_map_v1', null);
   const [idCardAccess, setIdCardAccess] = usePersistentState<IdCardAccess>('astro26_idcard_access_v1', 'everyone');
   const [stays, setStays] = usePersistentState<StayAssignment[]>('astro26_stays_v1', INITIAL_STAYS);

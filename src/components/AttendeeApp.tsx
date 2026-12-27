@@ -808,10 +808,10 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
       college: 'VIT Vellore',
       location: 'Vellore, Tamil Nadu',
       conference: 'ASTROPHYSICS 2026',
-      linkedin: 'linkedin.com/in/karthik-rao-photonics',
+      linkedin: 'linkedin.com/in/karthik-rao-astro',
       orcid: '0000-0002-7741-9920',
       scholar: 'scholar.google.com/citations?user=karthik-rao',
-      notes: 'Poster Board 14 · Fiber coupler & OCT speckle reduction.',
+      notes: 'Poster Board P-04 · Adaptive optics & wavefront sensing.',
     });
   };
 
@@ -3977,7 +3977,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
           return (
             <header className="event-banner banner-hero" aria-label={bannerName}>
               <div className="banner-eyebrow">
-                <span>{inActiveConference ? 'Academic conference' : 'Personal schedule'}</span>
+                <span>{inActiveConference ? 'Astrophysics & Optics' : 'Personal schedule'}</span>
                 {!inActiveConference && (
                   <button type="button" className="banner-link" onClick={() => setUploadSchedOpen(true)}>
                     <Upload size={12} /> Update to v{personalScheduleVersion + 1}

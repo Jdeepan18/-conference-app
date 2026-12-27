@@ -1,4 +1,4 @@
-const CACHE_NAME = 'conference-app-shell-v2';
+const CACHE_NAME = 'conference-app-shell-v3';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg'];
 
 self.addEventListener('install', (event) => {
