@@ -727,6 +727,42 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
           ? 'volunteer'
           : 'today';
 
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const homeTab: TabId = inActiveConference ? 'today' : 'profile';
+  const navStateRef = useRef({ history, activeTab, homeTab, exitConfirmOpen });
+  navStateRef.current = { history, activeTab, homeTab, exitConfirmOpen };
+
+  useEffect(() => {
+    try {
+      window.history.pushState({ astroNavGuard: true }, '');
+    } catch {
+      // ignore if History API is unavailable
+    }
+    const onPopState = () => {
+      const s = navStateRef.current;
+      if (s.exitConfirmOpen) {
+        setExitConfirmOpen(false);
+        try { window.history.pushState({ astroNavGuard: true }, ''); } catch { /* ignore */ }
+        return;
+      }
+      if (s.history.length > 1) {
+        setNavDir('pop');
+        setHistory((prev) => prev.slice(0, -1));
+        try { window.history.pushState({ astroNavGuard: true }, ''); } catch { /* ignore */ }
+        return;
+      }
+      if (s.activeTab !== s.homeTab) {
+        setNavDir('tab');
+        setHistory([{ name: 'tab', tab: s.homeTab }]);
+        try { window.history.pushState({ astroNavGuard: true }, ''); } catch { /* ignore */ }
+        return;
+      }
+      setExitConfirmOpen(true);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
@@ -745,9 +781,11 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     if (history.length > 1) {
       setNavDir('pop');
       setHistory((prev) => prev.slice(0, -1));
-    } else {
+    } else if (activeTab !== homeTab) {
       setNavDir('tab');
-      setHistory([{ name: 'tab', tab: 'today' }]);
+      setHistory([{ name: 'tab', tab: homeTab }]);
+    } else {
+      setExitConfirmOpen(true);
     }
   };
 
@@ -4827,6 +4865,50 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 <button type="submit" className="tactile-btn btn-primary" style={{ flex: 1 }}>Save contact</button>
               </div>
             </form>
+          </div>
+        )}
+
+        {exitConfirmOpen && (
+          <div
+            className="modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Exit app confirmation"
+            onClick={() => {
+              setExitConfirmOpen(false);
+              try { window.history.pushState({ astroNavGuard: true }, ''); } catch { /* ignore */ }
+            }}
+          >
+            <div className="modal-panel" style={{ maxWidth: 320, textAlign: 'center', gap: 12 }} onClick={(e) => e.stopPropagation()}>
+              <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 18 }}>Exit app?</h3>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                Are you sure you want to leave ASTROPHYSICS 2026?
+              </p>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button
+                  type="button"
+                  className="tactile-btn btn-outline"
+                  style={{ flex: 1 }}
+                  onClick={() => {
+                    setExitConfirmOpen(false);
+                    try { window.history.pushState({ astroNavGuard: true }, ''); } catch { /* ignore */ }
+                  }}
+                >
+                  Stay
+                </button>
+                <button
+                  type="button"
+                  className="tactile-btn btn-primary"
+                  style={{ flex: 1 }}
+                  onClick={() => {
+                    setExitConfirmOpen(false);
+                    window.history.back();
+                  }}
+                >
+                  Exit
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
