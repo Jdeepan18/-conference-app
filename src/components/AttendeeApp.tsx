@@ -733,35 +733,56 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   navStateRef.current = { history, activeTab, homeTab, exitConfirmOpen };
 
   useEffect(() => {
+    // Establish initial history state: guard (for exit prompt) -> home tab
     try {
-      window.history.pushState({ astroNavGuard: true }, '');
+      const baseState = window.history.state;
+      if (!baseState || !baseState.astroTab) {
+        window.history.replaceState({ astroGuard: true }, '', window.location.href);
+        window.history.pushState({ astroTab: homeTab }, '', window.location.href);
+      }
     } catch {
       // ignore if History API is unavailable
     }
-    const onPopState = () => {
+
+    const onPopState = (e: PopStateEvent) => {
       const s = navStateRef.current;
+      const st = e.state as { astroGuard?: boolean; astroTab?: TabId; astroSub?: boolean } | null;
+
       if (s.exitConfirmOpen) {
         setExitConfirmOpen(false);
-        try { window.history.pushState({ astroNavGuard: true }, ''); } catch { /* ignore */ }
         return;
       }
+
+      if (st?.astroSub && s.history.length > 1) {
+        setNavDir('pop');
+        setHistory((prev) => prev.slice(0, -1));
+        return;
+      }
+
+      if (st?.astroTab) {
+        setNavDir('tab');
+        setHistory([{ name: 'tab', tab: st.astroTab }]);
+        return;
+      }
+
       if (s.history.length > 1) {
         setNavDir('pop');
         setHistory((prev) => prev.slice(0, -1));
-        try { window.history.pushState({ astroNavGuard: true }, ''); } catch { /* ignore */ }
         return;
       }
+
       if (s.activeTab !== s.homeTab) {
         setNavDir('tab');
         setHistory([{ name: 'tab', tab: s.homeTab }]);
-        try { window.history.pushState({ astroNavGuard: true }, ''); } catch { /* ignore */ }
         return;
       }
+
+      // Landed on the guard entry while already on Home/Today: prompt before exiting
       setExitConfirmOpen(true);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [homeTab]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -774,16 +795,18 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     triggerHaptic();
     setNavDir('push');
     setHistory((prev) => [...prev, route]);
+    try {
+      // Push AFTER current frame so Chrome's back preview captures the previous screen
+      window.history.pushState({ astroSub: true }, '', window.location.href);
+    } catch {
+      // ignore
+    }
   };
 
   const goBack = () => {
     triggerHaptic();
-    if (history.length > 1) {
-      setNavDir('pop');
-      setHistory((prev) => prev.slice(0, -1));
-    } else if (activeTab !== homeTab) {
-      setNavDir('tab');
-      setHistory([{ name: 'tab', tab: homeTab }]);
+    if (history.length > 1 || activeTab !== homeTab) {
+      window.history.back();
     } else {
       setExitConfirmOpen(true);
     }
@@ -791,8 +814,20 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
 
   const switchTab = (tab: TabId) => {
     triggerHaptic();
+    if (tab === activeTab && history.length === 1) return;
     setNavDir('tab');
     setHistory([{ name: 'tab', tab }]);
+    try {
+      if (tab === homeTab) {
+        // Returning to Home/Today: update current entry cleanly without stacking duplicates
+        window.history.replaceState({ astroTab: tab }, '', window.location.href);
+      } else {
+        // Navigating away from Home/Today: push so Android Chrome snapshots Today as the Back preview!
+        window.history.pushState({ astroTab: tab }, '', window.location.href);
+      }
+    } catch {
+      // ignore
+    }
   };
 
   const toggleReminder = (session: ConferenceSession) => {
@@ -4879,7 +4914,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
             aria-label="Exit app confirmation"
             onClick={() => {
               setExitConfirmOpen(false);
-              try { window.history.pushState({ astroNavGuard: true }, ''); } catch { /* ignore */ }
+              try { window.history.pushState({ astroTab: homeTab }, '', window.location.href); } catch { /* ignore */ }
             }}
           >
             <div className="modal-panel" style={{ maxWidth: 320, textAlign: 'center', gap: 12 }} onClick={(e) => e.stopPropagation()}>
@@ -4894,7 +4929,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   style={{ flex: 1 }}
                   onClick={() => {
                     setExitConfirmOpen(false);
-                    try { window.history.pushState({ astroNavGuard: true }, ''); } catch { /* ignore */ }
+                    try { window.history.pushState({ astroTab: homeTab }, '', window.location.href); } catch { /* ignore */ }
                   }}
                 >
                   Stay
