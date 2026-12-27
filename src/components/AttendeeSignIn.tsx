@@ -10,6 +10,9 @@ export interface AttendeeProfileInput {
   location: string;
   role: string;
   researchFocus: string;
+  googleScholar?: string;
+  orcid?: string;
+  linkedin?: string;
 }
 
 export const USER_PROFILE_KEY = 'astro26_user_profile_v1';
@@ -28,6 +31,9 @@ export function loadStoredUserProfile(): AttendeeProfileInput | null {
       location: parsed.location ?? '',
       role: parsed.role ?? 'Delegate',
       researchFocus: parsed.researchFocus ?? '',
+      googleScholar: parsed.googleScholar ?? '',
+      orcid: parsed.orcid ?? '',
+      linkedin: parsed.linkedin ?? '',
     };
   } catch {
     return null;
@@ -72,6 +78,9 @@ export const AttendeeSignIn: React.FC<AttendeeSignInProps> = ({ onComplete }) =>
   const [location, setLocation] = useState('');
   const [role, setRole] = useState('Delegate');
   const [researchFocus, setResearchFocus] = useState('');
+  const [googleScholar, setGoogleScholar] = useState('');
+  const [orcid, setOrcid] = useState('');
+  const [linkedin, setLinkedin] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -100,6 +109,9 @@ export const AttendeeSignIn: React.FC<AttendeeSignInProps> = ({ onComplete }) =>
       location: location.trim(),
       role,
       researchFocus: researchFocus.trim(),
+      googleScholar: googleScholar.trim(),
+      orcid: orcid.trim(),
+      linkedin: linkedin.trim(),
     };
     saveStoredUserProfile(profile);
     onComplete(profile);
@@ -263,6 +275,47 @@ export const AttendeeSignIn: React.FC<AttendeeSignInProps> = ({ onComplete }) =>
               style={{ minHeight: 44, padding: '0 12px', fontSize: 14, fontWeight: 400 }}
             />
           </label>
+
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-primary)' }}>
+            Google Scholar link (optional)
+            <input
+              type="url"
+              name="googleScholar"
+              placeholder="https://scholar.google.com/citations?user=..."
+              value={googleScholar}
+              onChange={(e) => setGoogleScholar(e.target.value)}
+              className="ds-input"
+              style={{ minHeight: 44, padding: '0 12px', fontSize: 14, fontWeight: 400 }}
+            />
+          </label>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-primary)' }}>
+              ORCID ID (optional)
+              <input
+                type="text"
+                name="orcid"
+                placeholder="0000-0002-..."
+                value={orcid}
+                onChange={(e) => setOrcid(e.target.value)}
+                className="ds-input"
+                style={{ minHeight: 44, padding: '0 12px', fontSize: 14, fontWeight: 400 }}
+              />
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-primary)' }}>
+              LinkedIn URL (optional)
+              <input
+                type="url"
+                name="linkedin"
+                placeholder="https://linkedin.com/in/..."
+                value={linkedin}
+                onChange={(e) => setLinkedin(e.target.value)}
+                className="ds-input"
+                style={{ minHeight: 44, padding: '0 12px', fontSize: 14, fontWeight: 400 }}
+              />
+            </label>
+          </div>
 
           {error && (
             <div

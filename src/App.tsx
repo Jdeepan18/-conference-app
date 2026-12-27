@@ -646,28 +646,28 @@ export const App: React.FC = () => {
                 }
               : undefined
           }
-          attendees={attendees}
+          attendees={testMode ? attendees : []}
           setAttendees={setAttendees}
-          sessions={sessions}
-          setSessions={setSessions}
+          sessions={testMode ? sessions : []}
+          setSessions={testMode ? setSessions : undefined}
           idCardAccess={idCardAccess}
-          exhibitionMap={exhibitionMap}
-          posters={posters}
-          transportRoutes={transportRoutes}
-          setTransportRoutes={setTransportRoutes}
-          nearbySpots={nearbySpots}
-          setNearbySpots={setNearbySpots}
-          venues={venues}
-          roleInvites={roleInvites}
+          exhibitionMap={testMode ? exhibitionMap : null}
+          posters={testMode ? posters : []}
+          transportRoutes={testMode ? transportRoutes : []}
+          setTransportRoutes={testMode ? setTransportRoutes : undefined}
+          nearbySpots={testMode ? nearbySpots : []}
+          setNearbySpots={testMode ? setNearbySpots : undefined}
+          venues={testMode ? venues : []}
+          roleInvites={testMode ? roleInvites : []}
           setRoleInvites={setRoleInvites}
-          volunteerShifts={volunteerShifts}
-          volunteerCheckIns={volunteerCheckIns}
+          volunteerShifts={testMode ? volunteerShifts : []}
+          volunteerCheckIns={testMode ? volunteerCheckIns : []}
           setVolunteerCheckIns={setVolunteerCheckIns}
-          stays={stays}
+          stays={testMode ? stays : []}
           setStays={setStays}
-          discordMessages={discordMessages}
+          discordMessages={testMode ? discordMessages : []}
           setDiscordMessages={setDiscordMessages}
-          platformConferences={platformConferences}
+          platformConferences={testMode ? platformConferences : platformConferences.filter((c) => c.convenerName)}
           setPlatformConferences={setPlatformConferences}
         />
       ) : (

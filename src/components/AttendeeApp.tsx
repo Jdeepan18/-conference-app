@@ -231,9 +231,9 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
         location: userProfile.location || '',
         role: userProfile.role || 'Delegate',
         researchFocus: userProfile.researchFocus || '',
-        linkedin: '',
-        orcid: '',
-        scholar: '',
+        linkedin: userProfile.linkedin || '',
+        orcid: userProfile.orcid || '',
+        scholar: userProfile.googleScholar || '',
       }
     : MY_PROFILE;
   const isVolOnLaunch = roleInvites.some(
@@ -2171,7 +2171,8 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
     }
 
     if (current.name === 'explore') {
-      const filtered = CONFERENCES_LIST.filter((c) => {
+      const baseConferences = cleanMode ? [] : CONFERENCES_LIST;
+      const filtered = baseConferences.filter((c) => {
         const matchesFormat = formatFilter === 'All' || c.format === formatFilter;
         const matchesSearch = !searchQuery.trim() || c.name.toLowerCase().includes(searchQuery.toLowerCase()) || c.host.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesFormat && matchesSearch;
@@ -2229,8 +2230,22 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
               </button>
             ))
           ) : (
-            <div className="surface-card" style={{ padding: 18, textAlign: 'center', fontSize: 13, color: 'var(--color-text-secondary)' }}>
-              No conferences match your search.
+            <div className="surface-card" style={{ padding: 18, textAlign: 'center', fontSize: 13, color: 'var(--color-text-secondary)', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
+              <span>
+                {cleanMode && !searchQuery.trim()
+                  ? 'No conferences listed yet. You can upload your own conference schedule PDF or register a conference below.'
+                  : 'No conferences match your search.'}
+              </span>
+              {cleanMode && !searchQuery.trim() && (
+                <button
+                  type="button"
+                  className="tactile-btn btn-primary"
+                  style={{ minHeight: 40, borderRadius: 999, fontSize: 13, padding: '0 16px' }}
+                  onClick={() => setUploadSchedOpen(true)}
+                >
+                  <Upload size={14} /> Upload Schedule PDF
+                </button>
+              )}
             </div>
           )}
 
