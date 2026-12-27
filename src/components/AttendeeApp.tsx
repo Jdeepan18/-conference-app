@@ -396,8 +396,8 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
   });
   const [uploadPreview, setUploadPreview] = useState<ParsedScheduleResult | null>(null);
   const [uploadSchedOpen, setUploadSchedOpen] = useState(false);
-  const [uploadSchedName, setUploadSchedName] = useState(DEMO_SCHEDULE_NAME);
-  const [uploadSchedText, setUploadSchedText] = useState(DEMO_SCHEDULE_TEXT);
+  const [uploadSchedName, setUploadSchedName] = useState(cleanMode ? '' : DEMO_SCHEDULE_NAME);
+  const [uploadSchedText, setUploadSchedText] = useState(cleanMode ? '' : DEMO_SCHEDULE_TEXT);
   const [draftConfReg, setDraftConfReg] = useState({
     name: '',
     dates: '',
@@ -4720,6 +4720,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                 hint="or click to browse (max 15 MB)"
                 onFile={(file) => void processPersonalScheduleFile(file)}
               />
+              {!cleanMode && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <button
                   type="button"
@@ -4753,6 +4754,7 @@ export const AttendeeApp: React.FC<AttendeeAppProps> = ({
                   Sample v2 (with changes)
                 </button>
               </div>
+              )}
               <textarea
                 rows={6}
                 value={uploadSchedText}
