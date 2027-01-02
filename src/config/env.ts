@@ -1,4 +1,9 @@
 export type BackendProvider = 'local' | 'sheets' | 'supabase';
+export type AppMode = 'user' | 'dev' | 'auto';
+
+const configuredAppMode = (import.meta.env.VITE_APP_MODE as string | undefined)?.trim().toLowerCase();
+const appMode: AppMode =
+  configuredAppMode === 'user' || configuredAppMode === 'dev' ? configuredAppMode : 'auto';
 
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim().replace(/\/+$/, '') || '';
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || '';
@@ -17,6 +22,7 @@ const detectedProvider: BackendProvider =
         : 'local';
 
 export const APP_ENV = {
+  appMode,
   supabaseUrl,
   supabaseAnonKey,
   defaultConferenceId,

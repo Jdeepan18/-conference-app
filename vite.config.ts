@@ -3,7 +3,10 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   // Repo-name independent: GitHub Pages serves project sites from /<repo-name>/
-  base: process.env.GITHUB_ACTIONS ? `/${process.env.GITHUB_REPOSITORY?.split('/')[1] ?? ''}/` : '/',
+  // Override with VITE_BASE_PATH for sub-apps like /<repo-name>/dev/
+  base:
+    process.env.VITE_BASE_PATH ||
+    (process.env.GITHUB_ACTIONS ? `/${process.env.GITHUB_REPOSITORY?.split('/')[1] ?? ''}/` : '/'),
   plugins: [react()],
   build: {
     rollupOptions: {

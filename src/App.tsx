@@ -50,6 +50,7 @@ type AppSurface = 'attendee' | PortalKind;
 
 function parseHashSurface(): { surface: AppSurface | null; viewMode?: 'desktop' | 'app' } | null {
   if (typeof window === 'undefined') return null;
+  if (APP_ENV.appMode === 'user') return { surface: 'attendee' };
   // Returning from Supabase Google OAuth (#access_token=...)
   if (window.location.hash.includes('access_token=')) {
     const saved = window.sessionStorage.getItem('ph26_post_auth_route') || '#/organiser';
@@ -65,8 +66,11 @@ function parseHashSurface(): { surface: AppSurface | null; viewMode?: 'desktop' 
 }
 
 function getInitialSurface(): AppSurface | null {
+  if (APP_ENV.appMode === 'user') return 'attendee';
   const fromHash = parseHashSurface();
   if (fromHash !== null) return fromHash.surface;
+  // In developer/testing builds, land straight on the Testing Launcher.
+  if (APP_ENV.appMode === 'dev') return null;
   // Default landing surface is the Attendee App (no active event) for tester links.
   // Use #/test or the "Exit Test" button to open the Testing Launcher.
   return 'attendee';
@@ -108,6 +112,8 @@ export const App: React.FC = () => {
   const initialHashRoute = parseHashSurface();
   const [surface, setSurface] = useState<AppSurface | null>(() => getInitialSurface());
   const [testMode, setTestMode] = useState<boolean>(() => {
+    if (APP_ENV.appMode === 'user') return false;
+    if (APP_ENV.appMode === 'dev') return true;
     const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
     return raw === 'test' || raw === 'launcher' || raw === 'organiser' || raw === 'organizer' || raw === 'admin';
   });
@@ -159,6 +165,7 @@ export const App: React.FC = () => {
 
   // Keep surface in sync with browser hash routes (#/, #/app, #/organiser, #/admin, #/test).
   useEffect(() => {
+    if (APP_ENV.appMode === 'user') return;
     const onHashChange = () => {
       const next = parseHashSurface();
       if (next === null) return;
